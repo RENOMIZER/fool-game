@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+public class DebugUIController
+{
+  private Label turnValLabel;
+  private Label trumpValLabel;
+  private GroupBox deckBox;
+  private Button newGameButton;
+  private FontDefinition debugFont;
+
+  public DebugUIController(PanelRenderer panelRenderer, FontDefinition _debugFont)
+  {
+    panelRenderer?.RegisterUIReloadCallback(OnUIReload);
+    debugFont = _debugFont;
+  }
+
+  private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
+  {
+    if (root == null) return;
+
+    turnValLabel = root.Q<Label>("turnVal");
+    trumpValLabel = root.Q<Label>("trumpVal");
+    newGameButton = root.Q<Button>("newGame");
+    deckBox = root.Q<GroupBox>("deckBox");
+
+    if (newGameButton != null)
+    {
+      newGameButton.clicked -= OnNewGameClicked;
+      newGameButton.clicked += OnNewGameClicked;
+    }
+  }
+
+  private void OnNewGameClicked()
+  {
+    GlobalState.Instance.InitiateGame();
+  }
+
+  public void UpdateTurn(string turn)
+  {
+    if (turnValLabel == null) return;
+
+    turnValLabel.text = turn;
+  }
+
+  public void UpdateTrump(string trumpName)
+  {
+    if (trumpValLabel == null) return;
+
+    trumpValLabel.text = trumpName;
+  }
+
+  public void UpdateDeck(List<Card> deck)
+  {
+    if (deckBox == null) return;
+
+    deckBox.Clear();
+
+    foreach (Card card in deck)
+    {
+      Label cardLabel = new($"{card.Price} of {card.Suit}s");
+      cardLabel.style.unityFontDefinition = debugFont;
+      cardLabel.style.marginBottom = 0;
+      cardLabel.style.marginTop = 0;
+      cardLabel.style.paddingBottom = 0;
+      cardLabel.style.paddingTop = 0;
+
+      deckBox.Add(cardLabel);
+    }
+  }
+}

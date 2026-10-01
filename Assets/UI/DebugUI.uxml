@@ -1,0 +1,21 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <ui:GroupBox name="leftDebug" style="position: absolute; width: auto; right: auto; left: 0; bottom: auto; top: auto;">
+        <ui:GroupBox name="buttons">
+            <ui:Button text="NewGame" enabled="true" enable-rich-text="false" parse-escape-sequences="false" emoji-fallback-support="false" name="newGame" style="height: auto; width: auto; position: relative; top: auto; left: auto; font-size: 14px; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+        </ui:GroupBox>
+        <ui:GroupBox name="Info" style="position: relative; top: auto; left: auto; flex-direction: row;">
+            <ui:GroupBox name="InfoCol" style="height: auto; position: relative; width: auto; top: auto; left: auto;">
+                <ui:Label text="Trump card" name="trumpLabel" style="position: relative; top: auto; left: auto; white-space: nowrap; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+                <ui:Label text="Player turn" name="turnLabel" style="position: relative; top: auto; left: auto; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+            </ui:GroupBox>
+            <ui:GroupBox name="InfoCol" style="height: auto; position: relative; width: auto; top: auto; left: auto;">
+                <ui:Label text="" name="trumpVal" style="position: relative; top: auto; left: auto; white-space: nowrap; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+                <ui:Label text="" name="turnVal" style="position: relative; top: auto; left: auto; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+            </ui:GroupBox>
+        </ui:GroupBox>
+    </ui:GroupBox>
+    <ui:GroupBox name="rightDebug" style="position: absolute; right: 0;">
+        <ui:Label text="Remaining deck:" name="deckLabel" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+        <ui:GroupBox name="deckBox"/>
+    </ui:GroupBox>
+</ui:UXML>
