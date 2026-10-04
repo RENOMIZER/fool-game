@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 public static class DeckUtility
 {
-  public static List<Card> CreateDeck()
+  public static ObservableCollection<Card> CreateDeck()
   {
-    List<Card> deck = new(52);
+    ObservableCollection<Card> deck = new();
 
     foreach (CardSuit suit in Enum.GetValues(typeof(CardSuit)))
     {

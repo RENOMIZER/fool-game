@@ -1,14 +1,15 @@
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public class DebugUIController
 {
-  private Label turnValLabel;
-  private Label trumpValLabel;
-  private GroupBox deckBox;
-  private Button newGameButton;
-  private FontDefinition debugFont;
+  Label turnValLabel;
+  Label trumpValLabel;
+  GroupBox deckBox;
+  Button newGameButton;
+  FontDefinition debugFont;
 
   public DebugUIController(PanelRenderer panelRenderer, FontDefinition _debugFont)
   {
@@ -16,7 +17,7 @@ public class DebugUIController
     debugFont = _debugFont;
   }
 
-  private void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
+  void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
   {
     if (root == null) return;
 
@@ -32,9 +33,10 @@ public class DebugUIController
     }
   }
 
-  private void OnNewGameClicked()
+  void OnNewGameClicked()
   {
     GlobalState.Instance.InitiateGame();
+    Debug.Log("New game started");
   }
 
   public void UpdateTurn(string turn)
@@ -51,7 +53,7 @@ public class DebugUIController
     trumpValLabel.text = trumpName;
   }
 
-  public void UpdateDeck(List<Card> deck)
+  public void UpdateDeck(ObservableCollection<Card> deck)
   {
     if (deckBox == null) return;
 

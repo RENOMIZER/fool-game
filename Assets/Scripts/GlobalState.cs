@@ -1,25 +1,38 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public class GlobalState : MonoBehaviour
 {
   public static GlobalState Instance { get; private set; }
-
-  [SerializeField] private FontDefinition debugFont;
-  [SerializeField] private PanelRenderer debugPanelRenderer;
-
   public DebugUIController DebugUIController { get; private set; }
 
-  public int playerTurn;
+  [SerializeField] FontDefinition debugFont;
+  [SerializeField] public PanelRenderer debugPanelRenderer;
+
+  public int PlayerTurn
+  {
+    get => _playerTurn;
+    set
+    {
+      _playerTurn = value;
+      DebugUIController.UpdateTurn(players[PlayerTurn].name);
+    }
+  }
+  public bool firstTurn = true;
   public int foolPlayer = -1;
   public Card trumpCard;
-  public List<Card> deck;
+  public readonly List<PlayerScript> playerScripts = new();
+  [NonSerialized] public ObservableCollection<Card> deck;
 
-  private readonly List<GameObject> players = new();
-  private readonly List<PlayerScript> playerScripts = new();
+  int _playerTurn;
+  readonly List<GameObject> players = new();
+  readonly List<Card> tableCards = new();
 
-  private void Awake()
+  void OnEnable()
   {
     if (Instance != null && Instance != this)
     {
@@ -31,15 +44,28 @@ public class GlobalState : MonoBehaviour
 
     Instance = this;
   }
-  private void Start()
+
+  void OnDisable()
+  {
+    if (deck != null)
+    {
+      deck.CollectionChanged -= OnDeckChanged;
+    }
+  }
+
+  void Start()
   {
     InitiateGame();
   }
 
   public void InitiateGame()
   {
+    firstTurn = true;
+
     deck = DeckUtility.CreateDeck();
     deck.Shuffle();
+
+    deck.CollectionChanged += OnDeckChanged;
 
     GameObject.FindGameObjectsWithTag("Player", players);
 
@@ -47,6 +73,8 @@ public class GlobalState : MonoBehaviour
     {
       PlayerScript playerScript = playerObj.GetComponent<PlayerScript>();
       playerScripts.Add(playerScript);
+      playerScript.cards.Clear();
+      playerScript.isThinking = false;
     }
 
     for (int dealtCards = 7 * players.Count; dealtCards > 0; dealtCards--)
@@ -55,22 +83,25 @@ public class GlobalState : MonoBehaviour
       deck.RemoveAt(0);
     }
 
-    // foreach (PlayerScript player in playerScripts)
-    // {
-    //   Debug.Log("This player's cards:");
-    //   foreach (Card card in player.cards)
-    //   {
-    //     Debug.Log($"{card.Price} of {card.Suit}s");
-    //   }
-    // }
-
     trumpCard = deck[0];
     DebugUIController.UpdateTrump($"{deck[0].Price} of {deck[0].Suit}s");
     deck.RemoveAt(0);
 
-    DebugUIController.UpdateDeck(deck);
+    PlayerTurn = foolPlayer == -1 ? UnityEngine.Random.Range(0, players.Count) : foolPlayer + 1;
+  }
 
-    playerTurn = foolPlayer == -1 ? Random.Range(0, players.Count) : foolPlayer + 1;
-    DebugUIController.UpdateTurn(players[playerTurn].name);
+  public void PlayCard(Card card)
+  {
+    tableCards.Add(card);
+    firstTurn = false;
+    PlayerTurn = (PlayerTurn + 1) % players.Count;
+  }
+
+  void OnDeckChanged(object sender, NotifyCollectionChangedEventArgs e)
+  {
+    if (sender is ObservableCollection<Card> deck)
+    {
+      DebugUIController.UpdateDeck(deck);
+    }
   }
 }
