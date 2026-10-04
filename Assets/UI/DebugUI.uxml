@@ -18,4 +18,8 @@
         <ui:Label text="Remaining deck:" name="deckLabel" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
         <ui:GroupBox name="deckBox"/>
     </ui:GroupBox>
+    <ui:GroupBox name="tableBox" style="flex-wrap: nowrap; flex-direction: column; position: absolute; bottom: 0;">
+        <ui:GroupBox name="defendBox" style="flex-direction: row; flex-wrap: wrap;"/>
+        <ui:GroupBox name="attackBox" style="flex-direction: row; flex-wrap: wrap;"/>
+    </ui:GroupBox>
 </ui:UXML>

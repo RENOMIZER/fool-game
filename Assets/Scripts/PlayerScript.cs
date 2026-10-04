@@ -2,9 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using UnityEngine.UIElements;
 using System;
-using UnityEngine.XR;
 using System.Linq;
 using TMPro;
 
@@ -21,32 +19,152 @@ public class PlayerScript : MonoBehaviour
   public GameObject cardPrefab;
   public Transform handPivot;
 
+  readonly List<Card> trumpCards = new();
 
-  // Start is called once before the first execution of Update after the MonoBehaviour is created
   void Start()
   {
 
   }
 
-  // Update is called once per frame
   void Update()
   {
-    if (GlobalState.Instance.playerScripts[GlobalState.Instance.PlayerTurn] == this)
-    {
-      if (isThinking != true)
-      {
-        Debug.Log($"{gameObject.name} my turn");
-        isThinking = true;
+    if (GlobalState.Instance.playerScripts.Count == 0) return;
 
-        if (GlobalState.Instance.firstTurn)
+    if (GlobalState.Instance.playerScripts[GlobalState.Instance.PlayerTurn] != this) return;
+
+    if (isThinking == true) return;
+
+    if (cards.Count == 0)
+    {
+      Debug.Log($"{gameObject.name} I'm out");
+
+      GlobalState.Instance.LeaveGame(GlobalState.Instance.PlayerTurn);
+
+      return;
+    }
+
+    if (GlobalState.Instance.playerScripts.Count == 1)
+    {
+      Debug.Log($"{gameObject.name} I'm the Fool");
+
+      GlobalState.Instance.EndGame();
+
+      return;
+    }
+
+    Debug.Log($"{gameObject.name} my turn");
+
+    isThinking = true;
+
+    if (GlobalState.Instance.firstTurn)
+    {
+      Dictionary<CardPrice, List<Card>> cardsByPrice = new();
+      foreach (Card card in cards)
+      {
+        if (!cardsByPrice.TryGetValue(card.Price, out var list))
         {
-          int randomIndex = UnityEngine.Random.Range(0, cards.Count);
-          GlobalState.Instance.PlayCard(cards[randomIndex]);
-          cards.RemoveAt(randomIndex);
-          isThinking = false;
+          cardsByPrice[card.Price] = new List<Card>();
         }
+
+        cardsByPrice[card.Price].Add(card);
+      }
+
+      int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
+      GlobalState.Instance.PlayFirstCard(cardsByPrice.Values.ElementAt(randomIndex));
+
+      foreach (Card card in cardsByPrice.Values.ElementAt(randomIndex))
+      {
+        Debug.Log($"{gameObject.name} play {card.Price} of {card.Suit}s");
+
+        cards.Remove(card);
+      }
+
+      isThinking = false;
+
+      return;
+    }
+
+    if (GlobalState.Instance.attackCards.Count == 0)
+    {
+      Dictionary<CardPrice, List<Card>> cardsByPrice = new();
+      foreach (Card card in cards)
+      {
+        if (!cardsByPrice.TryGetValue(card.Price, out var list))
+        {
+          cardsByPrice[card.Price] = new List<Card>();
+        }
+
+        cardsByPrice[card.Price].Add(card);
+      }
+
+      int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
+      GlobalState.Instance.PlayAttackCard(cardsByPrice.Values.ElementAt(randomIndex));
+
+      foreach (Card card in cardsByPrice.Values.ElementAt(randomIndex))
+      {
+        Debug.Log($"{gameObject.name} play {card.Price} of {card.Suit}s");
+
+        cards.Remove(card);
+      }
+
+      isThinking = false;
+
+      return;
+    }
+
+    CardSuit trumpSuit = GlobalState.Instance.trumpCard.Suit;
+
+    bool unsuccessfulDef = false;
+
+    foreach (Card attackCard in GlobalState.Instance.attackCards)
+    {
+      Card defendCard = cards
+        .Where(c => c.Suit == attackCard.Suit && c.Price > attackCard.Price)
+        .OrderBy(c => c.Price)
+        .FirstOrDefault();
+
+      if (defendCard.Equals(default(Card)) && attackCard.Suit != trumpSuit)
+      {
+        defendCard = cards
+          .Where(c => c.Suit == trumpSuit)
+          .OrderBy(c => c.Price)
+          .FirstOrDefault();
+      }
+
+      if (defendCard.Equals(default(Card)))
+      {
+        unsuccessfulDef = true;
+        break;
+      }
+
+      GlobalState.Instance.PlayDefendCard(defendCard);
+      cards.Remove(defendCard);
+
+      Debug.Log($"{gameObject.name} play {defendCard.Price} of {defendCard.Suit}s");
+
+      if (GlobalState.Instance.defendCards.Count == GlobalState.Instance.attackCards.Count)
+      {
+        break;
       }
     }
+
+    if (unsuccessfulDef)
+    {
+      List<Card> takenCards = GlobalState.Instance.TakeCards();
+
+      foreach (Card card in takenCards)
+      {
+        Debug.Log($"{gameObject.name} take {card.Price} of {card.Suit}s");
+
+        cards.Add(card);
+      }
+    }
+    else
+    {
+      GlobalState.Instance.BeatCards();
+    }
+
+    isThinking = false;
   }
 
   void OnEnable()
@@ -90,8 +208,6 @@ public class PlayerScript : MonoBehaviour
     spawnedCards[card].GetComponentInChildren<TextMeshPro>().text = spawnedCards[card].name = $"{card.Price} of {card.Suit}s";
 
     RearrangeCards();
-
-    //Debug.Log($"Spawned {card.Price} of {card.Suit}s to {this.gameObject.name}");
   }
 
   void DeleteCard(Card card)
@@ -101,8 +217,6 @@ public class PlayerScript : MonoBehaviour
     spawnedCards.Remove(card);
 
     RearrangeCards();
-
-    //Debug.Log($"Removed {card.Price} of {card.Suit}s from {this.gameObject.name}");
   }
 
   void FlushCards()

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,6 +7,8 @@ public class DebugUIController
   Label turnValLabel;
   Label trumpValLabel;
   GroupBox deckBox;
+  GroupBox attackBox;
+  GroupBox defendBox;
   Button newGameButton;
   FontDefinition debugFont;
 
@@ -25,6 +26,8 @@ public class DebugUIController
     trumpValLabel = root.Q<Label>("trumpVal");
     newGameButton = root.Q<Button>("newGame");
     deckBox = root.Q<GroupBox>("deckBox");
+    attackBox = root.Q<GroupBox>("attackBox");
+    defendBox = root.Q<GroupBox>("defendBox");
 
     if (newGameButton != null)
     {
@@ -69,6 +72,36 @@ public class DebugUIController
       cardLabel.style.paddingTop = 0;
 
       deckBox.Add(cardLabel);
+    }
+  }
+
+  public void UpdateAttack(ObservableCollection<Card> attack)
+  {
+    if (attackBox == null) return;
+
+    attackBox.Clear();
+
+    foreach (Card card in attack)
+    {
+      Label cardLabel = new($"{card.Price} of {card.Suit}s");
+      cardLabel.style.unityFontDefinition = debugFont;
+
+      attackBox.Add(cardLabel);
+    }
+  }
+
+  public void UpdateDefend(ObservableCollection<Card> defend)
+  {
+    if (defendBox == null) return;
+
+    defendBox.Clear();
+
+    foreach (Card card in defend)
+    {
+      Label cardLabel = new($"{card.Price} of {card.Suit}s");
+      cardLabel.style.unityFontDefinition = debugFont;
+
+      defendBox.Add(cardLabel);
     }
   }
 }
