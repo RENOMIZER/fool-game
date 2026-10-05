@@ -5,6 +5,7 @@ TagManager:
   serializedVersion: 3
   tags:
   - DebugUI
+  - Gambler
   layers:
   - Default
   - TransparentFX
