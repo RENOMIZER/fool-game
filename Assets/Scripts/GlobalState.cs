@@ -11,7 +11,6 @@ public class GlobalState : MonoBehaviour
 
 	public DebugUIController DebugUIController { get; private set; }
 
-
 	int _playerTurn;
 	public int PlayerTurn
 	{
@@ -19,28 +18,27 @@ public class GlobalState : MonoBehaviour
 		set
 		{
 			_playerTurn = value;
-			DebugUIController.UpdateTurn(gamblers[PlayerTurn].name);
+			DebugUIController.UpdateTurn(gamblerScripts[_playerTurn].gameObject.name);
 		}
 	}
 
-	[NonSerialized]
-	public RangeObservableCollection<Card> attackCards = new();
-	[NonSerialized]
-	public RangeObservableCollection<Card> defendCards = new();
-	[NonSerialized]
-	public RangeObservableCollection<Card> deck = new();
-	[SerializeField]
-	public PanelRenderer debugPanelRenderer;
-	public Card trumpCard;
-	public List<GamblerScript> gamblerScripts;
-	public bool firstTurn = true;
-	public int foolPlayer = -1;
-	public bool isGameReady;
-	public bool chooseCards = false;
+	[NonSerialized] public readonly RangeObservableCollection<Card> attackCards = new();
+	[NonSerialized] public readonly RangeObservableCollection<Card> defendCards = new();
+	[NonSerialized] RangeObservableCollection<Card> deck = new();
 
-	[SerializeField]
-	FontDefinition debugFont;
-	readonly List<GameObject> gamblers = new();
+	public bool isFirstTurn = true;
+	public bool isChooseCards = false;
+	public bool isGameReady = false;
+	public bool isAttacking = false;
+
+	[NonSerialized] public int? foolPlayer = null;
+
+	public Card trumpCard;
+
+	public List<GamblerScript> gamblerScripts = new();
+
+	[SerializeField] FontDefinition debugFont;
+	[SerializeField] PanelRenderer debugPanelRenderer;
 
 	void OnEnable()
 	{
@@ -67,11 +65,11 @@ public class GlobalState : MonoBehaviour
 	public void InitiateGame()
 	{
 		isGameReady = false;
-		firstTurn = true;
+		isFirstTurn = true;
 
 		deck = DeckUtility.CreateDeck();
-		deck.Shuffle();
 
+		gamblerScripts.Clear();
 		attackCards.Clear();
 		defendCards.Clear();
 
@@ -79,6 +77,7 @@ public class GlobalState : MonoBehaviour
 		attackCards.CollectionChanged += OnAttackChanged;
 		defendCards.CollectionChanged += OnDefendChanged;
 
+		List<GameObject> gamblers = new();
 		GameObject.FindGameObjectsWithTag("Gambler", gamblers);
 
 		gamblers.Sort((p1, p2) => Comparer<string>.Default.Compare(p1.name, p2.name));
@@ -105,9 +104,25 @@ public class GlobalState : MonoBehaviour
 		DebugUIController.UpdateTrump($"{deck[0].Price} of {deck[0].Suit}s");
 		deck.RemoveAt(0);
 
-		PlayerTurn = foolPlayer == -1 ? UnityEngine.Random.Range(0, gamblers.Count) : (foolPlayer + 1) % gamblers.Count;
+		PlayerTurn = ((foolPlayer + 1) % gamblers.Count) ?? UnityEngine.Random.Range(0, gamblers.Count);
 		isGameReady = true;
 	}
+
+	// public void PlayCards(List<Card> cards)
+	// {
+	// 	if (isAttacking)
+	// 	{
+	// 		return;
+	// 	}
+
+	// 	attackCards.AddRange(cards);
+	// 	gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
+
+	// 	isAttacking = true;
+	// 	PlayerTurn++;
+
+	// 	return;
+	// }
 
 	public void PlayFirstCard(List<Card> cards)
 	{
@@ -116,9 +131,9 @@ public class GlobalState : MonoBehaviour
 			attackCards.Add(card);
 		}
 
-		firstTurn = false;
+		isFirstTurn = false;
 
-		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 	}
 
 	public void PlayDefendCard(Card card)
@@ -133,7 +148,7 @@ public class GlobalState : MonoBehaviour
 			attackCards.Add(card);
 		}
 
-		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 	}
 
 	public List<Card> TakeCards()
@@ -146,7 +161,7 @@ public class GlobalState : MonoBehaviour
 		attackCards.Clear();
 		defendCards.Clear();
 
-		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 
 		ServeCards();
 
@@ -158,7 +173,7 @@ public class GlobalState : MonoBehaviour
 		attackCards.Clear();
 		defendCards.Clear();
 
-		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 
 		ServeCards();
 	}
@@ -167,68 +182,46 @@ public class GlobalState : MonoBehaviour
 	{
 		while (gamblerScripts[PlayerTurn].cards.Count < 6 && deck.Count > 0)
 		{
-			Debug.Log($"{gamblers[PlayerTurn].name} refill {deck[0].Price} of {deck[0].Suit}s");
+			Debug.Log($"{gamblerScripts[PlayerTurn].gameObject.name} refill {deck[0].Price} of {deck[0].Suit}s");
 			gamblerScripts[PlayerTurn].cards.Add(deck[0]);
 			deck.RemoveAt(0);
 		}
 
-		for (int i = 0; i < gamblers.Count - 2; i++)
+		for (int i = 0; i < gamblerScripts.Count - 2; i++)
 		{
-			GamblerScript gambler = gamblerScripts[(PlayerTurn + 2 + i) % gamblers.Count];
+			GamblerScript gambler = gamblerScripts[(PlayerTurn + 2 + i) % gamblerScripts.Count];
 
 			while (gambler.cards.Count < 6 && deck.Count > 0)
 			{
-				Debug.Log($"{gamblers[(PlayerTurn + 2 + i) % gamblers.Count].name} refill {deck[0].Price} of {deck[0].Suit}s");
 				gambler.cards.Add(deck[0]);
 				deck.RemoveAt(0);
 			}
 		}
 
-		while (gamblerScripts[(PlayerTurn + 1) % gamblers.Count].cards.Count < 6 && deck.Count > 0)
+		while (gamblerScripts[(PlayerTurn + 1) % gamblerScripts.Count].cards.Count < 6 && deck.Count > 0)
 		{
-			Debug.Log($"{gamblers[(PlayerTurn + 1) % gamblers.Count].name} refill {deck[0].Price} of {deck[0].Suit}s");
-			gamblerScripts[(PlayerTurn + 1) % gamblers.Count].cards.Add(deck[0]);
+			gamblerScripts[(PlayerTurn + 1) % gamblerScripts.Count].cards.Add(deck[0]);
 			deck.RemoveAt(0);
 		}
 	}
 
 	public void LeaveGame(int playerId)
 	{
-		gamblers.RemoveAt(playerId);
 		gamblerScripts.RemoveAt(playerId);
 
-		PlayerTurn %= gamblers.Count;
+		PlayerTurn %= gamblerScripts.Count;
 	}
 
 	public void EndGame()
 	{
 		foolPlayer = gamblerScripts[0].initialTurn;
 
-		gamblers.Clear();
 		gamblerScripts.Clear();
 	}
 
-	void OnDeckChanged(object sender, NotifyCollectionChangedEventArgs e)
-	{
-		if (sender is RangeObservableCollection<Card> deck)
-		{
-			DebugUIController.UpdateDeck(deck);
-		}
-	}
+	void OnDeckChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateDeck((RangeObservableCollection<Card>)sender); }
 
-	void OnAttackChanged(object sender, NotifyCollectionChangedEventArgs e)
-	{
-		if (sender is RangeObservableCollection<Card> attack)
-		{
-			DebugUIController.UpdateAttack(attack);
-		}
-	}
+	void OnAttackChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateAttack((RangeObservableCollection<Card>)sender); }
 
-	void OnDefendChanged(object sender, NotifyCollectionChangedEventArgs e)
-	{
-		if (sender is RangeObservableCollection<Card> defend)
-		{
-			DebugUIController.UpdateDefend(defend);
-		}
-	}
+	void OnDefendChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateDefend((RangeObservableCollection<Card>)sender); }
 }

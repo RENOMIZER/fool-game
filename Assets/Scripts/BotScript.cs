@@ -6,13 +6,13 @@ public class BotScript : GamblerScript
 {
 	void Update()
 	{
-		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
+		if (state.gamblerScripts.Count == 0 || !state.isGameReady) return;
 
-		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
+		if (state.gamblerScripts[state.PlayerTurn] != this) return;
 
-		currentTurn = GlobalState.Instance.PlayerTurn;
+		currentTurn = state.PlayerTurn;
 
-		Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}");
+		Debug.Log($"{gameObject.name} my turn, players left: {state.gamblerScripts.Count}");
 
 		// If player is the last one
 		if (GlobalState.Instance.gamblerScripts.Count == 1)
@@ -25,20 +25,17 @@ public class BotScript : GamblerScript
 		}
 
 		// If player is making first move
-		if (GlobalState.Instance.firstTurn)
+		if (GlobalState.Instance.isFirstTurn)
 		{
 			Dictionary<CardPrice, List<Card>> cardsByPrice = new();
 			foreach (Card card in cards)
 			{
-				if (!cardsByPrice.TryGetValue(card.Price, out var list))
-				{
-					cardsByPrice[card.Price] = new List<Card>();
-				}
+				if (!cardsByPrice.TryGetValue(card.Price, out var list)) cardsByPrice[card.Price] = new List<Card>();
 
 				cardsByPrice[card.Price].Add(card);
 			}
 
-			int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
+			int randomIndex = Random.Range(0, cardsByPrice.Values.Count);
 			GlobalState.Instance.PlayFirstCard(cardsByPrice.Values.ElementAt(randomIndex));
 
 			cards.RemoveRange(cardsByPrice.Values.ElementAt(randomIndex));
@@ -55,15 +52,12 @@ public class BotScript : GamblerScript
 			Dictionary<CardPrice, List<Card>> cardsByPrice = new();
 			foreach (Card card in cards)
 			{
-				if (!cardsByPrice.TryGetValue(card.Price, out var list))
-				{
-					cardsByPrice[card.Price] = new List<Card>();
-				}
+				if (!cardsByPrice.TryGetValue(card.Price, out var list)) cardsByPrice[card.Price] = new List<Card>();
 
 				cardsByPrice[card.Price].Add(card);
 			}
 
-			int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
+			int randomIndex = Random.Range(0, cardsByPrice.Values.Count);
 			GlobalState.Instance.PlayAttackCard(cardsByPrice.Values.ElementAt(randomIndex));
 
 			cards.RemoveRange(cardsByPrice.Values.ElementAt(randomIndex));
@@ -119,6 +113,22 @@ public class BotScript : GamblerScript
 
 		// Check remaining cards and try quiting the game
 		QuitGame();
+
+		// if (state.isAttacking)
+		// {
+		// 	return;
+		// }
+
+		// Dictionary<CardPrice, List<Card>> cardsByPrice = new();
+		// foreach (Card card in cards)
+		// {
+		// 	if (!cardsByPrice.TryGetValue(card.Price, out var list)) cardsByPrice[card.Price] = new List<Card>();
+
+		// 	cardsByPrice[card.Price].Add(card);
+		// }
+
+		// int randomIndex = Random.Range(0, cardsByPrice.Values.Count);
+		// state.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
 
 		return;
 	}

@@ -16,6 +16,8 @@ public static class DeckUtility
 			}
 		}
 
+		deck.Shuffle();
+
 		return deck;
 	}
 

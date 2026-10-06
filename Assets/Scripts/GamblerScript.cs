@@ -9,6 +9,7 @@ public class GamblerScript : MonoBehaviour
 {
 	protected const float CARD_GAP = 0.1f;
 	protected const float CARD_ROTATION = 5f;
+	protected GlobalState state = GlobalState.Instance;
 
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
 	[NonSerialized] public Dictionary<Card, GameObject> spawnedCards = new();
@@ -21,45 +22,24 @@ public class GamblerScript : MonoBehaviour
 
 	void Awake()
 	{
-		PlayerScript player = GetComponent<PlayerScript>();
-		BotScript bot = GetComponent<BotScript>();
-
-		if (isBot)
-		{
-			if (player != null) DestroyImmediate(player);
-		}
-		else
-		{
-			if (bot != null) DestroyImmediate(bot);
-		}
+		if (isBot) DestroyImmediate(GetComponent<PlayerScript>());
+		else DestroyImmediate(GetComponent<BotScript>());
 	}
 
-	void OnEnable()
-	{
-		cards.CollectionChanged += OnHandChanged;
-	}
+	void OnEnable() { cards.CollectionChanged += OnHandChanged; }
 
-	void OnDisable()
-	{
-		cards.CollectionChanged -= OnHandChanged;
-	}
+	void OnDisable() { cards.CollectionChanged -= OnHandChanged; }
 
 	void OnHandChanged(object sender, NotifyCollectionChangedEventArgs e)
 	{
 		switch (e.Action)
 		{
 			case NotifyCollectionChangedAction.Add:
-				foreach (Card newCard in e.NewItems)
-				{
-					SpawnCard(newCard);
-				}
+				foreach (Card newCard in e.NewItems) SpawnCard(newCard);
 				break;
 
 			case NotifyCollectionChangedAction.Remove:
-				foreach (Card removedCard in e.OldItems)
-				{
-					DeleteCard(removedCard);
-				}
+				foreach (Card removedCard in e.OldItems) DeleteCard(removedCard);
 				break;
 
 			case NotifyCollectionChangedAction.Reset:
@@ -71,12 +51,18 @@ public class GamblerScript : MonoBehaviour
 	void SpawnCard(Card card)
 	{
 		GameObject cardObject = Instantiate(cardPrefab, handPivot);
+		CardScript cardScript = cardObject.GetComponent<CardScript>();
 
 		spawnedCards.Add(card, cardObject);
 
 		cardObject.GetComponentInChildren<TMPro.TextMeshPro>().text = spawnedCards[card].name = $"{card.Price} of {card.Suit}s";
 
-		if (isBot) cardObject.GetComponentInChildren<CardScript>().enabled = false;
+		if (isBot) cardScript.enabled = false;
+		else
+		{
+			cardScript.card = card;
+			cardScript.playerScript = (PlayerScript)this;
+		}
 
 		RearrangeCards();
 	}
@@ -92,10 +78,7 @@ public class GamblerScript : MonoBehaviour
 
 	void FlushCards()
 	{
-		foreach (var card_object in spawnedCards)
-		{
-			Destroy(card_object.Value);
-		}
+		foreach (var card_object in spawnedCards) Destroy(card_object.Value);
 		spawnedCards.Clear();
 	}
 
