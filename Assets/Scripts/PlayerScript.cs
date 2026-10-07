@@ -3,15 +3,13 @@ using UnityEngine;
 
 public class PlayerScript : GamblerScript
 {
-	public readonly List<Card> selectedCards = new();
-
 	void Update()
 	{
-		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
+		// if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
 
-		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
+		// if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
 
-		currentTurn = GlobalState.Instance.PlayerTurn;
+		// currentTurn = GlobalState.Instance.PlayerTurn;
 
 		// // If player is the last one
 		// if (GlobalState.Instance.gamblerScripts.Count == 1)
@@ -44,6 +42,6 @@ public class PlayerScript : GamblerScript
 		// }
 
 		// If player is defending
-		GlobalState.Instance.isChooseCards = true;
+		// GlobalState.Instance.isChooseCards = true;
 	}
 }

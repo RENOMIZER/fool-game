@@ -154,8 +154,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6915992124574342228}
-  - component: {fileID: 2893449401881387780}
-  - component: {fileID: 7527608008106503486}
+  - component: {fileID: 5122512539250967405}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -180,7 +179,7 @@ Transform:
   - {fileID: 6274001267947450481}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2893449401881387780
+--- !u!114 &5122512539250967405
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -189,26 +188,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 7909871271949314340}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1f7072acc1ec2ea9bac971fe3b7e1661, type: 3}
+  m_Script: {fileID: 11500000, guid: 824dc944489e05fa0a71d30917f8419c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
+  m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
   cardPrefab: {fileID: 665251202043587164, guid: df1a104f44f08630a97ef8fe38476fc1, type: 3}
   handPivot: {fileID: 6274001267947450481}
-  initialTurn: 0
-  currentTurn: 0
---- !u!114 &7527608008106503486
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7909871271949314340}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5c857f29478dbf05192759eaddfbbb4a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BotScript
-  cardPrefab: {fileID: 665251202043587164, guid: df1a104f44f08630a97ef8fe38476fc1, type: 3}
-  handPivot: {fileID: 6274001267947450481}
+  isBot: 1
   initialTurn: 0
   currentTurn: 0

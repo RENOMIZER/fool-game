@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +12,7 @@ public class GlobalState : MonoBehaviour
 
 	public DebugUIController DebugUIController { get; private set; }
 
-	int _playerTurn;
+	[SerializeField] private int _playerTurn;
 	public int PlayerTurn
 	{
 		get => _playerTurn;
@@ -26,7 +27,6 @@ public class GlobalState : MonoBehaviour
 	[NonSerialized] public readonly RangeObservableCollection<Card> defendCards = new();
 	[NonSerialized] RangeObservableCollection<Card> deck = new();
 
-	public bool isFirstTurn = true;
 	public bool isChooseCards = false;
 	public bool isGameReady = false;
 	public bool isAttacking = false;
@@ -37,8 +37,8 @@ public class GlobalState : MonoBehaviour
 
 	public List<GamblerScript> gamblerScripts = new();
 
-	[SerializeField] FontDefinition debugFont;
-	[SerializeField] PanelRenderer debugPanelRenderer;
+	public FontDefinition debugFont;
+	public PanelRenderer debugPanelRenderer;
 
 	void OnEnable()
 	{
@@ -65,7 +65,7 @@ public class GlobalState : MonoBehaviour
 	public void InitiateGame()
 	{
 		isGameReady = false;
-		isFirstTurn = true;
+		isAttacking = false;
 
 		deck = DeckUtility.CreateDeck();
 
@@ -87,9 +87,13 @@ public class GlobalState : MonoBehaviour
 		{
 			GamblerScript gamblerScript = gamblerObj.GetComponent<GamblerScript>();
 			gamblerScripts.Add(gamblerScript);
+
+			gamblerScript.enabled = true;
+			gamblerScript.initialTurn = idx;
+
 			gamblerScript.cards.Clear();
 
-			gamblerScript.initialTurn = idx;
+			Debug.Log($"{gamblerScript.cards.Count}, {gamblerScript.spawnedCards.Count}");
 
 			idx++;
 		}
@@ -108,74 +112,64 @@ public class GlobalState : MonoBehaviour
 		isGameReady = true;
 	}
 
-	// public void PlayCards(List<Card> cards)
-	// {
-	// 	if (isAttacking)
-	// 	{
-	// 		return;
-	// 	}
-
-	// 	attackCards.AddRange(cards);
-	// 	gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
-
-	// 	isAttacking = true;
-	// 	PlayerTurn++;
-
-	// 	return;
-	// }
-
-	public void PlayFirstCard(List<Card> cards)
+	public Fail PlayCards(List<Card> cards)
 	{
-		foreach (Card card in cards)
+		if (isAttacking)
 		{
-			attackCards.Add(card);
+			if (cards.Count < attackCards.Count) return Fail.NotEnough;
+			if (cards.Count > attackCards.Count) return Fail.TooMuch;
+
+			foreach (Card attackCard in attackCards)
+			{
+				Card defendCard = cards
+					.Where(c => c.Suit == attackCard.Suit && c.Price > attackCard.Price)
+					.OrderBy(c => c.Price)
+					.FirstOrDefault();
+
+				if (defendCard.Equals(default(Card)) && attackCard.Suit != trumpCard.Suit)
+				{
+					defendCard = cards
+						.Where(c => c.Suit == trumpCard.Suit)
+						.OrderBy(c => c.Price)
+						.FirstOrDefault();
+				}
+
+				if (defendCard.Equals(default(Card))) return Fail.Illegal;
+
+				cards.Remove(defendCard);
+			}
+
+			attackCards.Clear();
+			gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
+
+			ServeCards();
+
+			isAttacking = false;
+			PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
+
+			return Fail.None;
 		}
 
-		isFirstTurn = false;
-
-		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
-	}
-
-	public void PlayDefendCard(Card card)
-	{
-		defendCards.Add(card);
-	}
-
-	public void PlayAttackCard(List<Card> cards)
-	{
-		foreach (Card card in cards)
-		{
-			attackCards.Add(card);
-		}
-
-		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
-	}
-
-	public List<Card> TakeCards()
-	{
-		List<Card> cards = new();
-
-		cards.AddRange(attackCards);
-		cards.AddRange(defendCards);
-
-		attackCards.Clear();
-		defendCards.Clear();
-
-		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
+		attackCards.AddRange(cards);
+		gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
 
 		ServeCards();
 
-		return cards;
-	}
-
-	public void BeatCards()
-	{
-		attackCards.Clear();
-		defendCards.Clear();
-
+		isAttacking = true;
 		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 
+		return Fail.None;
+	}
+
+	public void TakeCards()
+	{
+		gamblerScripts[PlayerTurn].cards.AddRange(attackCards);
+		attackCards.Clear();
+
 		ServeCards();
+
+		isAttacking = false;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 	}
 
 	public void ServeCards()
