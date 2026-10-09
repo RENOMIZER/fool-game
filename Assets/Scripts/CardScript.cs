@@ -1,64 +1,41 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class CardScript : MonoBehaviour
 {
-	public PlayerScript playerScript;
+	public GamblerScript playerScript;
 	public Card card;
 
 	bool isMouseOver = false;
 	bool isSelected = false;
+
 	InputAction leftClick;
 	InputAction rightClick;
 
-	void Start()
+	void OnEnable()
 	{
 		leftClick = InputSystem.actions.FindAction("Play");
 		rightClick = InputSystem.actions.FindAction("Select");
 
-		leftClick.performed += context =>
-		{
-			if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
-
-			if (isSelected)
-			{
-				Debug.Log("Playing bunch of cards");
-			}
-			else if (!isSelected && playerScript.selectedCards.Count != 0)
-			{
-				Debug.Log($"Playing bunch of cards + {card.Price} of {card.Suit}s");
-			}
-			else if (playerScript.selectedCards.Count == 0)
-			{
-				Debug.Log($"Playing {card.Price} of {card.Suit}s");
-			}
-		};
-
-		rightClick.performed += context =>
-		{
-			if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
-
-			if (!isSelected)
-			{
-				isSelected = true;
-				playerScript.selectedCards.Add(card);
-
-				Debug.Log($"Added {card.Price} of {card.Suit}s");
-			}
-			else
-			{
-				isSelected = false;
-				playerScript.selectedCards.Remove(card);
-
-				Debug.Log($"Removed {card.Price} of {card.Suit}s");
-			}
-		};
+		leftClick.performed += OnLeftClick;
+		rightClick.performed += OnRightClick;
+	}
+	void OnDisable()
+	{
+		leftClick.performed -= OnLeftClick;
+		rightClick.performed -= OnRightClick;
 	}
 
 	void Update()
 	{
 		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+	}
+
+	void Reset()
+	{
+		// if (isSelected && !isMouseOver) transform.Translate(new Vector3(0, 0, -0.15f), Space.Self);
+
+		isSelected = false;
 	}
 
 	public void OnChildMouseOver() { }
@@ -67,13 +44,56 @@ public class CardScript : MonoBehaviour
 	{
 		isMouseOver = true;
 
-		if (!isSelected) transform.Translate(new Vector3(0, 0, 0.15f), Space.Self);
+		// if (!isSelected && GlobalState.Instance.isChooseCards) transform.Translate(new Vector3(0, 0, 0.15f), Space.Self);
 	}
 
 	public void OnChildMouseExit()
 	{
 		isMouseOver = false;
 
-		if (!isSelected) transform.Translate(new Vector3(0, 0, -0.15f), Space.Self);
+		// if (!isSelected && GlobalState.Instance.isChooseCards) transform.Translate(new Vector3(0, 0, -0.15f), Space.Self);
+	}
+
+	void OnLeftClick(InputAction.CallbackContext context)
+	{
+		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+
+		if (!isSelected) playerScript.selectedCards.Add(card);
+
+		if (playerScript.selectedCards.Count == 0) return;
+
+		Fail fail = GlobalState.Instance.PlayCards(playerScript.selectedCards);
+
+		GlobalState.Instance.DebugUIController.UpdateLast(fail);
+
+		if (fail != Fail.None)
+		{
+			foreach (var script in playerScript.gameObject.GetComponentsInChildren<CardScript>()) script.Reset();
+		}
+		else GlobalState.Instance.isChooseCards = false;
+
+		playerScript.selectedCards.Clear();
+
+		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
+
+		playerScript.QuitGame();
+	}
+
+	void OnRightClick(InputAction.CallbackContext context)
+	{
+		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+
+		if (!isSelected)
+		{
+			isSelected = true;
+			playerScript.selectedCards.Add(card);
+		}
+		else
+		{
+			isSelected = false;
+			playerScript.selectedCards.Remove(card);
+		}
+
+		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
 	}
 }

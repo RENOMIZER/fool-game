@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,15 +7,19 @@ public class DebugUIController
 {
 	Label turnValLabel;
 	Label trumpValLabel;
+	Label lastValLabel;
+	Label leftValLabel;
 	GroupBox deckBox;
 	GroupBox attackBox;
-	GroupBox defendBox;
+	GroupBox playerBox;
 	Button newGameButton;
 	FontDefinition debugFont;
 
+	int lastCount = 0;
+
 	public DebugUIController(PanelRenderer panelRenderer, FontDefinition _debugFont)
 	{
-		panelRenderer?.RegisterUIReloadCallback(OnUIReload);
+		if (panelRenderer != null) panelRenderer.RegisterUIReloadCallback(OnUIReload);
 		debugFont = _debugFont;
 	}
 
@@ -24,10 +29,12 @@ public class DebugUIController
 
 		turnValLabel = root.Q<Label>("turnVal");
 		trumpValLabel = root.Q<Label>("trumpVal");
+		lastValLabel = root.Q<Label>("lastVal");
+		leftValLabel = root.Q<Label>("leftVal");
 		newGameButton = root.Q<Button>("newGame");
 		deckBox = root.Q<GroupBox>("deckBox");
 		attackBox = root.Q<GroupBox>("attackBox");
-		defendBox = root.Q<GroupBox>("defendBox");
+		playerBox = root.Q<GroupBox>("playerBox");
 
 		if (newGameButton != null)
 		{
@@ -42,11 +49,28 @@ public class DebugUIController
 		Debug.Log("New game started");
 	}
 
-	public void UpdateTurn(string turn)
+	public void UpdateLeft(int left)
+	{
+		if (leftValLabel == null) return;
+
+		leftValLabel.text = left.ToString();
+	}
+
+	public void UpdateLast(Fail last)
+	{
+		if (lastValLabel == null) return;
+
+		if (lastValLabel.text == (lastCount == 0 ? last.ToString() : $"{last} ({lastCount})")) lastCount++;
+		else lastCount = 0;
+
+		lastValLabel.text = lastCount == 0 ? last.ToString() : $"{last} ({lastCount})";
+	}
+
+	public void UpdateTurn(string name, int turn)
 	{
 		if (turnValLabel == null) return;
 
-		turnValLabel.text = turn;
+		turnValLabel.text = $"{name} ({turn})";
 	}
 
 	public void UpdateTrump(string trumpName)
@@ -90,18 +114,18 @@ public class DebugUIController
 		}
 	}
 
-	public void UpdateDefend(RangeObservableCollection<Card> defend)
+	public void UpdatePlayer(List<Card> player)
 	{
-		if (defendBox == null) return;
+		if (playerBox == null) return;
 
-		defendBox.Clear();
+		playerBox.Clear();
 
-		foreach (Card card in defend)
+		foreach (Card card in player)
 		{
 			Label cardLabel = new($"{card.Price} of {card.Suit}s");
 			cardLabel.style.unityFontDefinition = debugFont;
 
-			defendBox.Add(cardLabel);
+			playerBox.Add(cardLabel);
 		}
 	}
 }

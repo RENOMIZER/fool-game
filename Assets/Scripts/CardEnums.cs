@@ -1,24 +1,24 @@
 public enum CardPrice
 {
-  Two,
-  Three,
-  Four,
-  Five,
-  Six,
-  Seven,
-  Eight,
-  Nine,
-  Ten,
-  King,
-  Queen,
-  Jack,
-  Ace,
+	Ace,
+	Two,
+	Three,
+	Four,
+	Five,
+	Six,
+	Seven,
+	Eight,
+	Nine,
+	Ten,
+	Jack,
+	Queen,
+	King,
 }
 
 public enum CardSuit
 {
-  Diamond,
-  Club,
-  Heart,
-  Spade
+	Diamond,
+	Club,
+	Heart,
+	Spade
 }

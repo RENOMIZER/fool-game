@@ -358,6 +358,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cf0c240e30df059cb36e07bff506326, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Singleton
+  _playerTurn: 0
   isChooseCards: 0
   isGameReady: 0
   isAttacking: 0
@@ -574,7 +575,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
       propertyPath: isBot
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6915992124574342228, guid: ab4680426c52eb1868067d510eace62e, type: 3}
       propertyPath: m_LocalPosition.x

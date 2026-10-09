@@ -12,12 +12,12 @@ public class GamblerScript : MonoBehaviour
 	protected GlobalState state = GlobalState.Instance;
 
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
-	[NonSerialized] public Dictionary<Card, GameObject> spawnedCards = new();
-	public readonly List<Card> selectedCards = new();
+	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
+	public List<Card> selectedCards = new();
 	public GameObject cardPrefab;
 	public Transform handPivot;
 
-	[SerializeField] public bool isBot;
+	public bool isBot;
 	public int initialTurn;
 	public int currentTurn;
 
@@ -30,7 +30,26 @@ public class GamblerScript : MonoBehaviour
 		else updateBehavior = PlayerBehaviour;
 	}
 
-	void Update() { updateBehavior(); }
+	void Update()
+	{
+		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
+
+		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
+
+		if (GlobalState.Instance.gamblerScripts.Count == 1)
+		{
+			Debug.Log($"{gameObject.name} I'm a fool, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
+			GlobalState.Instance.EndGame();
+			enabled = false;
+			return;
+		}
+
+		// Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
+
+		currentTurn = GlobalState.Instance.PlayerTurn;
+
+		updateBehavior();
+	}
 
 	void OnEnable() { cards.CollectionChanged += OnHandChanged; }
 
@@ -38,6 +57,7 @@ public class GamblerScript : MonoBehaviour
 
 	void OnHandChanged(object sender, NotifyCollectionChangedEventArgs e)
 	{
+		Debug.Log($"{name}, {e.Action}");
 		switch (e.Action)
 		{
 			case NotifyCollectionChangedAction.Add:
@@ -67,7 +87,7 @@ public class GamblerScript : MonoBehaviour
 		else
 		{
 			cardScript.card = card;
-			cardScript.playerScript = (PlayerScript)this;
+			cardScript.playerScript = this;
 		}
 
 		RearrangeCards();
@@ -75,7 +95,7 @@ public class GamblerScript : MonoBehaviour
 
 	void DeleteCard(Card card)
 	{
-		Destroy(spawnedCards[card]);
+		DestroyImmediate(spawnedCards[card]);
 
 		spawnedCards.Remove(card);
 
@@ -84,7 +104,7 @@ public class GamblerScript : MonoBehaviour
 
 	void FlushCards()
 	{
-		foreach (var card in spawnedCards.Values) Destroy(card);
+		foreach (var card in spawnedCards.Values) DestroyImmediate(card);
 		spawnedCards.Clear();
 	}
 
@@ -96,20 +116,20 @@ public class GamblerScript : MonoBehaviour
 		{
 			cardTransform = spawnedCards.Values.ElementAt(idx).GetComponent<Transform>();
 			cardTransform.SetLocalPositionAndRotation(
-				new Vector3(CARD_GAP * idx - CARD_GAP * (cards.Count - 1) / 2, 0.01f * idx, 0.05f * GetMiddleWeightParabola(idx, cards.Count)), 
+				new Vector3(CARD_GAP * idx - CARD_GAP * (cards.Count - 1) / 2, 0.01f * idx, 0.05f * GetMiddleWeightParabola(idx, cards.Count)),
 				Quaternion.Euler(0, CARD_ROTATION * idx - CARD_ROTATION * (cards.Count - 1) / 2, 0));
-        }
+		}
 	}
 
-	void QuitGame()
+	public void QuitGame()
 	{
 		if (cards.Count == 0)
 		{
 			GlobalState.Instance.LeaveGame(currentTurn);
 
 			enabled = false;
-			
-			Debug.Log($"{gameObject.name} I'm out, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");	
+
+			Debug.Log($"{gameObject.name} I'm out, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
 
 			return;
 		}
@@ -124,40 +144,27 @@ public class GamblerScript : MonoBehaviour
 
 	void PlayerBehaviour()
 	{
-
+		GlobalState.Instance.isChooseCards = true;
+		GlobalState.Instance.humanPlayer = currentTurn;
 	}
 
 	void BotBehaviour()
 	{
-		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
-
-		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
-
-		if (GlobalState.Instance.gamblerScripts.Count == 1) {
-			Debug.Log($"{gameObject.name} I'm a fool, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
-			GlobalState.Instance.EndGame();
-			enabled = false;
-			return;	
-		};
-
-		Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
-
-		currentTurn = GlobalState.Instance.PlayerTurn;
-
 		if (GlobalState.Instance.isAttacking)
 		{
 			bool unsuccessfulDef = false;
 
+			List<Card> remainingCards = new(cards);
 			foreach (Card attackCard in GlobalState.Instance.attackCards)
 			{
-				Card defendCard = cards
-					.Where(c => c.Suit == attackCard.Suit && c.Price > attackCard.Price)
+				Card defendCard = remainingCards
+					.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
 					.OrderBy(c => c.Price)
 					.FirstOrDefault();
 
 				if (defendCard.Equals(default(Card)) && attackCard.Suit != GlobalState.Instance.trumpCard.Suit)
 				{
-					defendCard = cards
+					defendCard = remainingCards
 						.Where(c => c.Suit == GlobalState.Instance.trumpCard.Suit)
 						.OrderBy(c => c.Price)
 						.FirstOrDefault();
@@ -167,22 +174,27 @@ public class GamblerScript : MonoBehaviour
 				{
 					unsuccessfulDef = true;
 
-					selectedCards.Clear();
-
 					break;
 				}
 
 				selectedCards.Add(defendCard);
+				remainingCards.Remove(defendCard);
 			}
 
-			if (unsuccessfulDef)
-			{
-				GlobalState.Instance.TakeCards();
-			}
+			if (unsuccessfulDef) GlobalState.Instance.TakeCards();
 			else
 			{
-				GlobalState.Instance.PlayCards(selectedCards);
+				// TODO: This check is to make sure bot doesn't get stuck trying t play illegal move.
+				// This is most likely due to inconsistency between bot's card choosing logic and dealer's card checking logic.
+				Fail fail = GlobalState.Instance.PlayCards(selectedCards);
+				if (fail != Fail.None)
+				{
+					Debug.LogWarning($"Bot proposed illegal move ({fail}). Forcing TakeCards.");
+					GlobalState.Instance.TakeCards();
+				}
 			}
+
+			selectedCards.Clear();
 
 			QuitGame();
 

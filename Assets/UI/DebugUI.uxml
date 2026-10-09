@@ -7,10 +7,14 @@
             <ui:GroupBox name="InfoCol" style="height: auto; position: relative; width: auto; top: auto; left: auto;">
                 <ui:Label text="Trump card" name="trumpLabel" style="position: relative; top: auto; left: auto; white-space: nowrap; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
                 <ui:Label text="Player turn" name="turnLabel" style="position: relative; top: auto; left: auto; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+                <ui:Label text="Players left" name="leftLabel" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;);"/>
+                <ui:Label text="Last result" name="lastLabel" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;);"/>
             </ui:GroupBox>
             <ui:GroupBox name="InfoCol" style="height: auto; position: relative; width: auto; top: auto; left: auto;">
                 <ui:Label text="" name="trumpVal" style="position: relative; top: auto; left: auto; white-space: nowrap; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
                 <ui:Label text="" name="turnVal" style="position: relative; top: auto; left: auto; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif.ttf?fileID=12800000&amp;guid=6768b0cbc5b23eddda0c4d9117018e44&amp;type=3#NotoSerif&quot;);"/>
+                <ui:Label text="" name="leftVal" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;);"/>
+                <ui:Label text="" name="lastVal" style="-unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;);"/>
             </ui:GroupBox>
         </ui:GroupBox>
     </ui:GroupBox>
@@ -19,7 +23,7 @@
         <ui:GroupBox name="deckBox"/>
     </ui:GroupBox>
     <ui:GroupBox name="tableBox" style="flex-wrap: nowrap; flex-direction: column; position: absolute; bottom: 0;">
-        <ui:GroupBox name="defendBox" style="flex-direction: row; flex-wrap: wrap;"/>
+        <ui:GroupBox name="playerBox" style="flex-direction: row; flex-wrap: wrap;"/>
         <ui:GroupBox name="attackBox" style="flex-direction: row; flex-wrap: wrap;"/>
     </ui:GroupBox>
 </ui:UXML>

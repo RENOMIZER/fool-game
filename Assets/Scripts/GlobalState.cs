@@ -11,6 +11,7 @@ public class GlobalState : MonoBehaviour
 	public static GlobalState Instance { get; private set; }
 
 	public DebugUIController DebugUIController { get; private set; }
+	public UIController UIController { get; private set; }
 
 	[SerializeField] private int _playerTurn;
 	public int PlayerTurn
@@ -19,12 +20,12 @@ public class GlobalState : MonoBehaviour
 		set
 		{
 			_playerTurn = value;
-			DebugUIController.UpdateTurn(gamblerScripts[_playerTurn].gameObject.name);
+			DebugUIController.UpdateTurn(gamblerScripts[_playerTurn].gameObject.name, _playerTurn);
 		}
 	}
 
 	[NonSerialized] public readonly RangeObservableCollection<Card> attackCards = new();
-	[NonSerialized] public readonly RangeObservableCollection<Card> defendCards = new();
+	[NonSerialized] public readonly List<Card> defendCards = new();
 	[NonSerialized] RangeObservableCollection<Card> deck = new();
 
 	public bool isChooseCards = false;
@@ -32,6 +33,7 @@ public class GlobalState : MonoBehaviour
 	public bool isAttacking = false;
 
 	[NonSerialized] public int? foolPlayer = null;
+	[NonSerialized] public int? humanPlayer = null;
 
 	public Card trumpCard;
 
@@ -39,6 +41,7 @@ public class GlobalState : MonoBehaviour
 
 	public FontDefinition debugFont;
 	public PanelRenderer debugPanelRenderer;
+	public PanelRenderer uiPanelRenderer;
 
 	void OnEnable()
 	{
@@ -49,6 +52,7 @@ public class GlobalState : MonoBehaviour
 		}
 
 		DebugUIController = new DebugUIController(debugPanelRenderer, debugFont);
+		UIController = new UIController(uiPanelRenderer);
 
 		Instance = this;
 	}
@@ -57,7 +61,6 @@ public class GlobalState : MonoBehaviour
 	{
 		deck.CollectionChanged -= OnDeckChanged;
 		attackCards.CollectionChanged -= OnAttackChanged;
-		defendCards.CollectionChanged -= OnDefendChanged;
 	}
 
 	void Start() { InitiateGame(); }
@@ -75,7 +78,6 @@ public class GlobalState : MonoBehaviour
 
 		deck.CollectionChanged += OnDeckChanged;
 		attackCards.CollectionChanged += OnAttackChanged;
-		defendCards.CollectionChanged += OnDefendChanged;
 
 		List<GameObject> gamblers = new();
 		GameObject.FindGameObjectsWithTag("Gambler", gamblers);
@@ -93,8 +95,6 @@ public class GlobalState : MonoBehaviour
 
 			gamblerScript.cards.Clear();
 
-			Debug.Log($"{gamblerScript.cards.Count}, {gamblerScript.spawnedCards.Count}");
-
 			idx++;
 		}
 
@@ -106,6 +106,7 @@ public class GlobalState : MonoBehaviour
 
 		trumpCard = deck[0];
 		DebugUIController.UpdateTrump($"{deck[0].Price} of {deck[0].Suit}s");
+		DebugUIController.UpdateLeft(gamblerScripts.Count);
 		deck.RemoveAt(0);
 
 		PlayerTurn = ((foolPlayer + 1) % gamblers.Count) ?? UnityEngine.Random.Range(0, gamblers.Count);
@@ -116,31 +117,31 @@ public class GlobalState : MonoBehaviour
 	{
 		if (isAttacking)
 		{
+			Debug.Log($"{gamblerScripts[PlayerTurn].name} is defending");
+
 			if (cards.Count < attackCards.Count) return Fail.NotEnough;
 			if (cards.Count > attackCards.Count) return Fail.TooMuch;
 
-			foreach (Card attackCard in attackCards)
+			List<Card> remainingAttacks = new(attackCards);
+			foreach (Card defendCard in cards)
 			{
-				Card defendCard = cards
-					.Where(c => c.Suit == attackCard.Suit && c.Price > attackCard.Price)
-					.OrderBy(c => c.Price)
-					.FirstOrDefault();
+				Card targetAttack = remainingAttacks.FirstOrDefault(attack =>
+						(defendCard.Suit == attack.Suit && (defendCard.Price > attack.Price || defendCard.Price == CardPrice.Ace && attack.Price == CardPrice.King)) ||
+						(defendCard.Suit == trumpCard.Suit && attack.Suit != trumpCard.Suit)
+				);
 
-				if (defendCard.Equals(default(Card)) && attackCard.Suit != trumpCard.Suit)
-				{
-					defendCard = cards
-						.Where(c => c.Suit == trumpCard.Suit)
-						.OrderBy(c => c.Price)
-						.FirstOrDefault();
-				}
+				if (targetAttack.Equals(default(Card))) return Fail.Illegal;
 
-				if (defendCard.Equals(default(Card))) return Fail.Illegal;
-
-				cards.Remove(defendCard);
+				remainingAttacks.Remove(targetAttack);
 			}
 
 			attackCards.Clear();
+
+			Debug.Log($"Removing cards from {gamblerScripts[PlayerTurn].name}");
+
 			gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
+
+			Debug.Log($"{gamblerScripts[PlayerTurn].name} has {gamblerScripts[PlayerTurn].cards.Count} cards left");
 
 			ServeCards();
 
@@ -150,10 +151,17 @@ public class GlobalState : MonoBehaviour
 			return Fail.None;
 		}
 
+		if (!cards.All(card => card.Price == cards[0].Price)) return Fail.Mismatch;
+
+		Debug.Log($"{gamblerScripts[PlayerTurn].name} is attacking");
+
 		attackCards.AddRange(cards);
+
+		Debug.Log($"Removing cards from {gamblerScripts[PlayerTurn].name}");
+
 		gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
 
-		ServeCards();
+		Debug.Log($"{gamblerScripts[PlayerTurn].name} has {gamblerScripts[PlayerTurn].cards.Count} cards left");
 
 		isAttacking = true;
 		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
@@ -163,8 +171,12 @@ public class GlobalState : MonoBehaviour
 
 	public void TakeCards()
 	{
+		Debug.Log($"{gamblerScripts[PlayerTurn].name} takes the cards");
+
 		gamblerScripts[PlayerTurn].cards.AddRange(attackCards);
 		attackCards.Clear();
+
+		Debug.Log($"{gamblerScripts[PlayerTurn].name} has {gamblerScripts[PlayerTurn].cards.Count} cards left");
 
 		ServeCards();
 
@@ -203,6 +215,8 @@ public class GlobalState : MonoBehaviour
 	{
 		gamblerScripts.RemoveAt(playerId);
 
+		DebugUIController.UpdateLeft(gamblerScripts.Count);
+
 		PlayerTurn %= gamblerScripts.Count;
 	}
 
@@ -210,12 +224,12 @@ public class GlobalState : MonoBehaviour
 	{
 		foolPlayer = gamblerScripts[0].initialTurn;
 
+		DebugUIController.UpdateLeft(0);
+
 		gamblerScripts.Clear();
 	}
 
 	void OnDeckChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateDeck((RangeObservableCollection<Card>)sender); }
 
 	void OnAttackChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateAttack((RangeObservableCollection<Card>)sender); }
-
-	void OnDefendChanged(object sender, NotifyCollectionChangedEventArgs e) { DebugUIController.UpdateDefend((RangeObservableCollection<Card>)sender); }
 }
