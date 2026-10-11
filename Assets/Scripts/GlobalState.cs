@@ -31,6 +31,8 @@ public class GlobalState : MonoBehaviour
 	public bool isChooseCards = false;
 	public bool isGameReady = false;
 	public bool isAttacking = false;
+	public bool isTransfer = false;
+	public bool isAnimating = false;
 
 	[NonSerialized] public int? foolPlayer = null;
 	[NonSerialized] public int? humanPlayer = null;
@@ -67,8 +69,11 @@ public class GlobalState : MonoBehaviour
 
 	public void InitiateGame()
 	{
+		isChooseCards = false;
 		isGameReady = false;
 		isAttacking = false;
+		isTransfer = false;
+		isAnimating = false;
 
 		deck = DeckUtility.CreateDeck();
 
@@ -119,20 +124,37 @@ public class GlobalState : MonoBehaviour
 		{
 			Debug.Log($"{gamblerScripts[PlayerTurn].name} is defending");
 
-			if (cards.Count < attackCards.Count) return Fail.NotEnough;
+			bool isTransfering = false;
+
 			if (cards.Count > attackCards.Count) return Fail.TooMuch;
+			if (cards.Count < attackCards.Count && cards.Count > 1) return Fail.NotEnough;
+			if (cards.Count == 1) isTransfering = true;
 
-			List<Card> remainingAttacks = new(attackCards);
-			foreach (Card defendCard in cards)
+			if (isTransfering)
 			{
-				Card targetAttack = remainingAttacks.FirstOrDefault(attack =>
-						(defendCard.Suit == attack.Suit && (defendCard.Price > attack.Price || defendCard.Price == CardPrice.Ace && attack.Price == CardPrice.King)) ||
-						(defendCard.Suit == trumpCard.Suit && attack.Suit != trumpCard.Suit)
-				);
+				Fail fail = PlayTransfer(cards);
+				if (fail != Fail.Skip) return fail;
+			}
 
-				if (targetAttack.Equals(default(Card))) return Fail.Illegal;
+			List<Card> remainingCards = new(cards);
+			foreach (Card attackCard in attackCards)
+			{
+				Card defendCard = remainingCards
+					.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
+					.OrderBy(c => c.Price)
+					.FirstOrDefault();
 
-				remainingAttacks.Remove(targetAttack);
+				if (defendCard.Equals(default(Card)) && attackCard.Suit != trumpCard.Suit)
+				{
+					defendCard = remainingCards
+						.Where(c => c.Suit == trumpCard.Suit)
+						.OrderBy(c => c.Price)
+						.FirstOrDefault();
+				}
+
+				if (defendCard.Equals(default(Card))) return Fail.Illegal;
+
+				remainingCards.Remove(defendCard);
 			}
 
 			attackCards.Clear();
@@ -146,7 +168,11 @@ public class GlobalState : MonoBehaviour
 			ServeCards();
 
 			isAttacking = false;
-			PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
+
+			int temp = (PlayerTurn + (isTransfer ? 0 : 1)) % gamblerScripts.Count;
+			isTransfer = false;
+
+			PlayerTurn = temp;
 
 			return Fail.None;
 		}
@@ -164,6 +190,24 @@ public class GlobalState : MonoBehaviour
 		Debug.Log($"{gamblerScripts[PlayerTurn].name} has {gamblerScripts[PlayerTurn].cards.Count} cards left");
 
 		isAttacking = true;
+		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
+
+		return Fail.None;
+	}
+
+	Fail PlayTransfer(List<Card> cards)
+	{
+		if (cards[0].Price != attackCards[0].Price)
+		{
+			if (attackCards.Count > 1) return Fail.Illegal;
+			return Fail.Skip;
+		}
+
+		Debug.Log($"{gamblerScripts[PlayerTurn].name} is transfering");
+
+		attackCards.AddRange(cards);
+		gamblerScripts[PlayerTurn].cards.RemoveRange(cards);
+
 		PlayerTurn = (PlayerTurn + 1) % gamblerScripts.Count;
 
 		return Fail.None;
@@ -188,7 +232,7 @@ public class GlobalState : MonoBehaviour
 	{
 		while (gamblerScripts[PlayerTurn].cards.Count < 6 && deck.Count > 0)
 		{
-			Debug.Log($"{gamblerScripts[PlayerTurn].gameObject.name} refill {deck[0].Price} of {deck[0].Suit}s");
+			Debug.Log($"{gamblerScripts[PlayerTurn].name} refill {deck[0].Price} of {deck[0].Suit}s");
 			gamblerScripts[PlayerTurn].cards.Add(deck[0]);
 			deck.RemoveAt(0);
 		}
@@ -199,6 +243,7 @@ public class GlobalState : MonoBehaviour
 
 			while (gambler.cards.Count < 6 && deck.Count > 0)
 			{
+				Debug.Log($"{gambler.name} refill {deck[0].Price} of {deck[0].Suit}s");
 				gambler.cards.Add(deck[0]);
 				deck.RemoveAt(0);
 			}
@@ -206,6 +251,7 @@ public class GlobalState : MonoBehaviour
 
 		while (gamblerScripts[(PlayerTurn + 1) % gamblerScripts.Count].cards.Count < 6 && deck.Count > 0)
 		{
+			Debug.Log($"{gamblerScripts[(PlayerTurn + 1) % gamblerScripts.Count].name} refill {deck[0].Price} of {deck[0].Suit}s");
 			gamblerScripts[(PlayerTurn + 1) % gamblerScripts.Count].cards.Add(deck[0]);
 			deck.RemoveAt(0);
 		}

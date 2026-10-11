@@ -1,3 +1,3 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <ui:Button text="Take" name="take" style="position: absolute; top: 414px; left: 680px; width: 138px; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;);"/>
+    <ui:Button text="Take" name="take" style="position: absolute; top: auto; left: auto; width: 138px; -unity-font-definition: url(&quot;project://database/Assets/Font/NotoSerif%20SDF.asset?fileID=11400000&amp;guid=a24d775df89a76d03a98dee48c5e965c&amp;type=2#NotoSerif SDF&quot;); bottom: 20px; right: 20px;"/>
 </ui:UXML>

@@ -4,5 +4,6 @@ public enum Fail
 	NotEnough,
 	TooMuch,
 	Illegal,
-	Mismatch
+	Mismatch,
+	Skip
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -7,8 +8,10 @@ using UnityEngine;
 
 public class GamblerScript : MonoBehaviour
 {
+	private static WaitForSeconds _waitForSeconds0_7 = new(0.7f);
 	protected const float CARD_GAP = 0.1f;
 	protected const float CARD_ROTATION = 5f;
+
 	protected GlobalState state = GlobalState.Instance;
 
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
@@ -32,7 +35,7 @@ public class GamblerScript : MonoBehaviour
 
 	void Update()
 	{
-		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady) return;
+		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady || GlobalState.Instance.isAnimating) return;
 
 		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
 
@@ -44,7 +47,7 @@ public class GamblerScript : MonoBehaviour
 			return;
 		}
 
-		// Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
+		if (isBot) Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
 
 		currentTurn = GlobalState.Instance.PlayerTurn;
 
@@ -57,7 +60,6 @@ public class GamblerScript : MonoBehaviour
 
 	void OnHandChanged(object sender, NotifyCollectionChangedEventArgs e)
 	{
-		Debug.Log($"{name}, {e.Action}");
 		switch (e.Action)
 		{
 			case NotifyCollectionChangedAction.Add:
@@ -150,6 +152,8 @@ public class GamblerScript : MonoBehaviour
 
 	void BotBehaviour()
 	{
+		if (GlobalState.Instance.isAnimating) return;
+
 		if (GlobalState.Instance.isAttacking)
 		{
 			bool unsuccessfulDef = false;
@@ -173,7 +177,6 @@ public class GamblerScript : MonoBehaviour
 				if (defendCard.Equals(default(Card)))
 				{
 					unsuccessfulDef = true;
-
 					break;
 				}
 
@@ -181,22 +184,38 @@ public class GamblerScript : MonoBehaviour
 				remainingCards.Remove(defendCard);
 			}
 
-			if (unsuccessfulDef) GlobalState.Instance.TakeCards();
-			else
+			if (unsuccessfulDef)
 			{
-				// TODO: This check is to make sure bot doesn't get stuck trying t play illegal move.
-				// This is most likely due to inconsistency between bot's card choosing logic and dealer's card checking logic.
-				Fail fail = GlobalState.Instance.PlayCards(selectedCards);
-				if (fail != Fail.None)
+				// string attackCards = "";
+				// string myCards = "";
+				// foreach (Card card in GlobalState.Instance.attackCards) attackCards += $"{card.Price} of {card.Suit}s\t";
+				// foreach (Card card in cards) myCards += $"{card.Price} of {card.Suit}s\t";
+				// Debug.Log($"{name}, trying to transfer.\nMy cards: {myCards}\nAttack cards: {attackCards}");
+
+				selectedCards.Clear();
+
+				Card transferCard = cards
+					.Where(c => c.Price == GlobalState.Instance.attackCards[0].Price)
+					.OrderBy(c => c.Price)
+					.FirstOrDefault();
+
+				if (transferCard.Equals(default(Card)))
 				{
-					Debug.LogWarning($"Bot proposed illegal move ({fail}). Forcing TakeCards.");
-					GlobalState.Instance.TakeCards();
+					// GlobalState.Instance.TakeCards();
+					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.TakeCards(), Animation.Take));
+				}
+				else
+				{
+					selectedCards.Add(transferCard);
+					// GlobalState.Instance.PlayCards(selectedCards);
+					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), Animation.Transfer));
 				}
 			}
-
-			selectedCards.Clear();
-
-			QuitGame();
+			else
+			{
+				// GlobalState.Instance.PlayCards(selectedCards);
+				StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), Animation.Play));
+			}
 
 			return;
 		}
@@ -210,10 +229,26 @@ public class GamblerScript : MonoBehaviour
 		}
 
 		int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
-		GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
+		// GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
+		StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), Animation.Play));
+
+		return;
+	}
+
+	IEnumerator ExecutePlayCardsRoutine(Action gameAction, Animation animation)
+	{
+		GlobalState.Instance.isAnimating = true;
+
+		// Trigger animation
+
+		yield return _waitForSeconds0_7;
+
+		gameAction.Invoke();
+
+		selectedCards.Clear();
 
 		QuitGame();
 
-		return;
+		GlobalState.Instance.isAnimating = false;
 	}
 }

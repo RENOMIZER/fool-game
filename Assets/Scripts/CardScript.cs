@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 public class CardScript : MonoBehaviour
@@ -56,14 +58,13 @@ public class CardScript : MonoBehaviour
 
 	void OnLeftClick(InputAction.CallbackContext context)
 	{
+		if (IsPointerOverUI()) return;
+
 		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
 
 		if (!isSelected) playerScript.selectedCards.Add(card);
 
-		if (playerScript.selectedCards.Count == 0) return;
-
 		Fail fail = GlobalState.Instance.PlayCards(playerScript.selectedCards);
-
 		GlobalState.Instance.DebugUIController.UpdateLast(fail);
 
 		if (fail != Fail.None)
@@ -73,7 +74,6 @@ public class CardScript : MonoBehaviour
 		else GlobalState.Instance.isChooseCards = false;
 
 		playerScript.selectedCards.Clear();
-
 		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
 
 		playerScript.QuitGame();
@@ -95,5 +95,20 @@ public class CardScript : MonoBehaviour
 		}
 
 		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
+	}
+
+	private bool IsPointerOverUI()
+	{
+		if (EventSystem.current == null) return false;
+
+		PointerEventData eventData = new(EventSystem.current)
+		{
+			position = Mouse.current.position.ReadValue()
+		};
+
+		List<RaycastResult> results = new();
+		EventSystem.current.RaycastAll(eventData, results);
+
+		return results.Count > 0;
 	}
 }
