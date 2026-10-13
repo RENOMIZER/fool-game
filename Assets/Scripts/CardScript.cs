@@ -7,15 +7,20 @@ public class CardScript : MonoBehaviour
 {
 	public GamblerScript playerScript;
 	public Card card;
+	public Quaternion targetLocalRotation;
+	public Vector3 targetLocalPosition;
 
 	bool isMouseOver = false;
 	bool isSelected = false;
 
-	InputAction leftClick;
-	InputAction rightClick;
+	static InputAction leftClick;
+	static InputAction rightClick;
+	static readonly float moveSpeed = 15f;
 
 	void OnEnable()
 	{
+		if (playerScript == null) return;
+
 		leftClick = InputSystem.actions.FindAction("Play");
 		rightClick = InputSystem.actions.FindAction("Select");
 
@@ -24,13 +29,20 @@ public class CardScript : MonoBehaviour
 	}
 	void OnDisable()
 	{
+		if (playerScript == null) return;
+
 		leftClick.performed -= OnLeftClick;
 		rightClick.performed -= OnRightClick;
 	}
 
 	void Update()
 	{
-		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+		transform.SetLocalPositionAndRotation(
+			Vector3.Lerp(transform.localPosition, targetLocalPosition, moveSpeed * Time.deltaTime),
+			Quaternion.Slerp(transform.localRotation, targetLocalRotation, moveSpeed * Time.deltaTime)
+		);
+
+		if (!GlobalState.Instance.isChooseCards || !isMouseOver || playerScript == null) return;
 	}
 
 	void Reset()

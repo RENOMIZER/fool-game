@@ -5,19 +5,18 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class GamblerScript : MonoBehaviour
 {
-	private static WaitForSeconds _waitForSeconds0_7 = new(0.7f);
-	protected const float CARD_GAP = 0.1f;
-	protected const float CARD_ROTATION = 5f;
-
-	protected GlobalState state = GlobalState.Instance;
+	const float CARD_GAP = 0.05f;
+	const float CARD_ROTATION = 7.5f;
 
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 	public List<Card> selectedCards = new();
 	public GameObject cardPrefab;
+	public GameObject cameraRoot;
 	public Transform handPivot;
 
 	public bool isBot;
@@ -27,14 +26,27 @@ public class GamblerScript : MonoBehaviour
 	delegate void UpdateBehavior();
 	UpdateBehavior updateBehavior;
 
+	static WaitForSeconds _waitForSeconds0_7 = new(0.7f);
+	static Vector3 defaultCameraRotation = new(36.512f, 0, 0);
+	static Vector2 screenDimensions = new(Screen.width, Screen.height);
+	static readonly float smoothSpeed = 10f;
+
+	static InputAction viewAround;
+
 	void Awake()
 	{
 		if (isBot) updateBehavior = BotBehaviour;
-		else updateBehavior = PlayerBehaviour;
+		else
+		{
+			updateBehavior = PlayerBehaviour;
+			viewAround = InputSystem.actions.FindAction("view");
+		}
 	}
 
 	void Update()
 	{
+		if (!isBot) PlayerLookArround();
+
 		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady || GlobalState.Instance.isAnimating) return;
 
 		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.PlayerTurn] != this) return;
@@ -85,19 +97,17 @@ public class GamblerScript : MonoBehaviour
 
 		cardObject.GetComponentInChildren<TMPro.TextMeshPro>().text = spawnedCards[card].name = $"{card.Price} of {card.Suit}s";
 
-		if (isBot) cardScript.enabled = false;
-		else
-		{
-			cardScript.card = card;
-			cardScript.playerScript = this;
-		}
+		if (!isBot) cardScript.playerScript = this;
+
+		cardScript.card = card;
+		cardScript.enabled = true;
 
 		RearrangeCards();
 	}
 
 	void DeleteCard(Card card)
 	{
-		DestroyImmediate(spawnedCards[card]);
+		Destroy(spawnedCards[card]);
 
 		spawnedCards.Remove(card);
 
@@ -106,20 +116,29 @@ public class GamblerScript : MonoBehaviour
 
 	void FlushCards()
 	{
-		foreach (var card in spawnedCards.Values) DestroyImmediate(card);
+		foreach (var card in spawnedCards.Values) Destroy(card);
 		spawnedCards.Clear();
 	}
 
 	void RearrangeCards()
 	{
-		Transform cardTransform;
+		CardScript cardScript;
 
 		for (int idx = 0; idx < spawnedCards.Count; idx++)
 		{
-			cardTransform = spawnedCards.Values.ElementAt(idx).GetComponent<Transform>();
-			cardTransform.SetLocalPositionAndRotation(
-				new Vector3(CARD_GAP * idx - CARD_GAP * (cards.Count - 1) / 2, 0.01f * idx, 0.05f * GetMiddleWeightParabola(idx, cards.Count)),
-				Quaternion.Euler(0, CARD_ROTATION * idx - CARD_ROTATION * (cards.Count - 1) / 2, 0));
+			cardScript = spawnedCards.Values.ElementAt(idx).GetComponent<CardScript>();
+
+			cardScript.targetLocalPosition = new Vector3(
+				CARD_GAP * idx - CARD_GAP * (cards.Count - 1) / 2,
+				0.001f * idx,
+				0.005f * GetMiddleWeightParabola(idx, cards.Count) * cards.Count
+			);
+
+			cardScript.targetLocalRotation = Quaternion.Euler(
+				0,
+				(CARD_ROTATION * idx - CARD_ROTATION * (cards.Count - 1) / 2) * cards.Count * 0.2f,
+				0
+			);
 		}
 	}
 
@@ -142,6 +161,31 @@ public class GamblerScript : MonoBehaviour
 		if (y <= 1) return 1f;
 		float normalized = (2f * x - (y - 1)) / (y - 1);
 		return 1f - (normalized * normalized);
+	}
+
+	void PlayerLookArround()
+	{
+		Quaternion targetRotation;
+
+		if (viewAround.IsPressed())
+		{
+
+			Vector2 normalizedMouse = (Mouse.current.position.ReadValue() - screenDimensions / 2) / screenDimensions * 2;
+			normalizedMouse.x = Mathf.Clamp(normalizedMouse.x, -1, 1);
+			normalizedMouse.y = Mathf.Clamp(normalizedMouse.y, -1, 1) * -1;
+
+			targetRotation = Quaternion.Euler(
+				defaultCameraRotation.x + normalizedMouse.y * (normalizedMouse.y > 0 ? 30 : 50),
+				defaultCameraRotation.y + normalizedMouse.x * 50, 0);
+
+			Debug.Log($"X: {normalizedMouse.x}, Y: {normalizedMouse.y}");
+		}
+		else
+		{
+			targetRotation = Quaternion.Euler(defaultCameraRotation);
+		}
+
+		cameraRoot.transform.rotation = Quaternion.Slerp(cameraRoot.transform.rotation, targetRotation, smoothSpeed * Time.deltaTime);
 	}
 
 	void PlayerBehaviour()
@@ -186,12 +230,6 @@ public class GamblerScript : MonoBehaviour
 
 			if (unsuccessfulDef)
 			{
-				// string attackCards = "";
-				// string myCards = "";
-				// foreach (Card card in GlobalState.Instance.attackCards) attackCards += $"{card.Price} of {card.Suit}s\t";
-				// foreach (Card card in cards) myCards += $"{card.Price} of {card.Suit}s\t";
-				// Debug.Log($"{name}, trying to transfer.\nMy cards: {myCards}\nAttack cards: {attackCards}");
-
 				selectedCards.Clear();
 
 				Card transferCard = cards
@@ -201,19 +239,16 @@ public class GamblerScript : MonoBehaviour
 
 				if (transferCard.Equals(default(Card)))
 				{
-					// GlobalState.Instance.TakeCards();
 					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.TakeCards(), Animation.Take));
 				}
 				else
 				{
 					selectedCards.Add(transferCard);
-					// GlobalState.Instance.PlayCards(selectedCards);
 					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), Animation.Transfer));
 				}
 			}
 			else
 			{
-				// GlobalState.Instance.PlayCards(selectedCards);
 				StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), Animation.Play));
 			}
 
@@ -229,7 +264,6 @@ public class GamblerScript : MonoBehaviour
 		}
 
 		int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
-		// GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
 		StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), Animation.Play));
 
 		return;
