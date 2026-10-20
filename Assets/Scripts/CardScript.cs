@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 
 public class CardScript : MonoBehaviour
 {
+	private static readonly int IsSelectedHash = Animator.StringToHash("isSelected");
 	public GamblerScript playerScript;
 	public Card card;
 	public Quaternion targetLocalRotation;
@@ -12,6 +13,7 @@ public class CardScript : MonoBehaviour
 
 	bool isMouseOver = false;
 	bool isSelected = false;
+	Animator animator;
 
 	static InputAction leftClick;
 	static InputAction rightClick;
@@ -26,6 +28,8 @@ public class CardScript : MonoBehaviour
 
 		leftClick.performed += OnLeftClick;
 		rightClick.performed += OnRightClick;
+
+		animator = GetComponentInChildren<Animator>();
 	}
 	void OnDisable()
 	{
@@ -47,7 +51,7 @@ public class CardScript : MonoBehaviour
 
 	void Reset()
 	{
-		// if (isSelected && !isMouseOver) transform.Translate(new Vector3(0, 0, -0.15f), Space.Self);
+		if (isSelected && !isMouseOver) animator.SetBool(IsSelectedHash, false);
 
 		isSelected = false;
 	}
@@ -58,14 +62,16 @@ public class CardScript : MonoBehaviour
 	{
 		isMouseOver = true;
 
-		// if (!isSelected && GlobalState.Instance.isChooseCards) transform.Translate(new Vector3(0, 0, 0.15f), Space.Self);
+		if (animator != null)
+			if (!isSelected && GlobalState.Instance.isChooseCards) animator.SetBool(IsSelectedHash, true);
 	}
 
 	public void OnChildMouseExit()
 	{
 		isMouseOver = false;
 
-		// if (!isSelected && GlobalState.Instance.isChooseCards) transform.Translate(new Vector3(0, 0, -0.15f), Space.Self);
+		if (animator != null)
+			if (!isSelected && GlobalState.Instance.isChooseCards) animator.SetBool(IsSelectedHash, false);
 	}
 
 	void OnLeftClick(InputAction.CallbackContext context)
@@ -79,9 +85,12 @@ public class CardScript : MonoBehaviour
 		Fail fail = GlobalState.Instance.PlayCards(playerScript.selectedCards);
 		GlobalState.Instance.DebugUIController.UpdateLast(fail);
 
+		Debug.Log(fail);
+
 		if (fail != Fail.None)
 		{
-			foreach (var script in playerScript.gameObject.GetComponentsInChildren<CardScript>()) script.Reset();
+			Debug.Log("reseting");
+			foreach (var cardObject in playerScript.spawnedCards.Values) cardObject.GetComponent<CardScript>().Reset();
 		}
 		else GlobalState.Instance.isChooseCards = false;
 

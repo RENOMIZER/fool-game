@@ -13,11 +13,11 @@ public class DebugUIController
 	GroupBox attackBox;
 	GroupBox playerBox;
 	Button newGameButton;
-	FontDefinition debugFont;
+	StyleFont debugFont;
 
 	int lastCount = 0;
 
-	public DebugUIController(PanelRenderer panelRenderer, FontDefinition _debugFont)
+	public DebugUIController(PanelRenderer panelRenderer, StyleFont _debugFont)
 	{
 		if (panelRenderer != null) panelRenderer.RegisterUIReloadCallback(OnUIReload);
 		debugFont = _debugFont;
@@ -80,7 +80,7 @@ public class DebugUIController
 		trumpValLabel.text = trumpName;
 	}
 
-	public void UpdateDeck(RangeObservableCollection<Card> deck)
+	public void UpdateDeck(List<Card> deck)
 	{
 		if (deckBox == null) return;
 
@@ -89,7 +89,7 @@ public class DebugUIController
 		foreach (Card card in deck)
 		{
 			Label cardLabel = new($"{card.Price} of {card.Suit}s");
-			cardLabel.style.unityFontDefinition = debugFont;
+			cardLabel.style.unityFont = debugFont;
 			cardLabel.style.marginBottom = 0;
 			cardLabel.style.marginTop = 0;
 			cardLabel.style.paddingBottom = 0;
@@ -99,7 +99,7 @@ public class DebugUIController
 		}
 	}
 
-	public void UpdateAttack(RangeObservableCollection<Card> attack)
+	public void UpdateAttack(List<Card> attack)
 	{
 		if (attackBox == null) return;
 
@@ -108,7 +108,7 @@ public class DebugUIController
 		foreach (Card card in attack)
 		{
 			Label cardLabel = new($"{card.Price} of {card.Suit}s");
-			cardLabel.style.unityFontDefinition = debugFont;
+			cardLabel.style.unityFont = debugFont;
 
 			attackBox.Add(cardLabel);
 		}
@@ -123,7 +123,7 @@ public class DebugUIController
 		foreach (Card card in player)
 		{
 			Label cardLabel = new($"{card.Price} of {card.Suit}s");
-			cardLabel.style.unityFontDefinition = debugFont;
+			cardLabel.style.unityFont = debugFont;
 
 			playerBox.Add(cardLabel);
 		}

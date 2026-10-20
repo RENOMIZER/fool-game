@@ -24,7 +24,7 @@ public class UIController
 
 	void OnTakeClicked()
 	{
-		if (GlobalState.Instance.humanPlayer == null || GlobalState.Instance.PlayerTurn != GlobalState.Instance.humanPlayer || !GlobalState.Instance.isAttacking) return;
+		if (GlobalState.Instance.humanPlayer == null || GlobalState.Instance.playerTurn != GlobalState.Instance.humanPlayer || !GlobalState.Instance.isAttacking) return;
 
 		GlobalState.Instance.TakeCards();
 	}

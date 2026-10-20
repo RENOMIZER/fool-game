@@ -11,15 +11,18 @@ public class MouseEventForwarder : MonoBehaviour
 
 	private void OnMouseOver()
 	{
-		parentScript?.OnChildMouseOver();
+		if (parentScript != null)
+			parentScript.OnChildMouseOver();
 	}
 
 	private void OnMouseEnter()
 	{
-		parentScript?.OnChildMouseEnter();
+		if (parentScript != null)
+			parentScript.OnChildMouseEnter();
 	}
 	private void OnMouseExit()
 	{
-		parentScript?.OnChildMouseExit();
+		if (parentScript != null)
+			parentScript.OnChildMouseExit();
 	}
 }

@@ -4,9 +4,9 @@ using System.Collections.ObjectModel;
 
 public static class DeckUtility
 {
-	public static RangeObservableCollection<Card> CreateDeck()
+	public static List<Card> CreateDeck()
 	{
-		RangeObservableCollection<Card> deck = new();
+		List<Card> deck = new();
 
 		foreach (CardSuit suit in Enum.GetValues(typeof(CardSuit)))
 		{
