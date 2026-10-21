@@ -16,18 +16,6 @@ partial class GamblerScript
 		string path = $"Textures/Cards/{card.Price}_of_{card.Suit}s";
 		Texture texture = Resources.Load<Texture>(path);
 
-		if (texture == null)
-		{
-			Debug.LogError($"Failed to load card texture at Resources/{path}");
-			return;
-		}
-
-		if (cardRenderer == null)
-		{
-			Debug.LogError("No Renderer found on the card or its children.");
-			return;
-		}
-
 		cardRenderer.material.mainTexture = texture;
 
 		if (!isBot) cardScript.playerScript = this;

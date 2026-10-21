@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -45,6 +46,7 @@ public class GameController
 			gamblerScripts.Add(gamblerScript);
 
 			gamblerScript.enabled = true;
+			gamblerScript.isAllowed = false;
 			gamblerScript.initialTurn = idx;
 
 			gamblerScript.cards.Clear();
@@ -85,8 +87,20 @@ public class GameController
 
 	public void StartGame()
 	{
-		// TODO: Add more start game logic
+		TableView table = GameObject.FindGameObjectWithTag("Table").GetComponent<TableView>();
+
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.StayDown"));
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.SlideUp"));
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.StayUp"));
+
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(StartGameCoroutine);
+	}
+
+	private IEnumerator StartGameCoroutine()
+	{
 		GlobalState.Instance.isGameReady = true;
+
+		yield break;
 	}
 
 	public Fail PlayCards(List<Card> cards)
@@ -122,6 +136,7 @@ public class GameController
 			Set attacking flag and move to the next player
 		**/
 		GlobalState.Instance.isAttacking = true;
+		gamblerScripts[GlobalState.Instance.playerTurn].isAllowed = false;
 		GlobalState.Instance.playerTurn = (GlobalState.Instance.playerTurn + 1) % gamblerScripts.Count;
 
 		// DEBUG
@@ -199,6 +214,7 @@ public class GameController
 		int temp = (GlobalState.Instance.playerTurn + (GlobalState.Instance.isTransfer ? 0 : 1)) % gamblerScripts.Count;
 		GlobalState.Instance.isTransfer = false;
 
+		gamblerScripts[GlobalState.Instance.playerTurn].isAllowed = false;
 		GlobalState.Instance.playerTurn = temp;
 
 		// DEBUG
@@ -233,6 +249,7 @@ public class GameController
 		/*
 			Move to the next player
 		**/
+		gamblerScripts[GlobalState.Instance.playerTurn].isAllowed = false;
 		GlobalState.Instance.playerTurn = (GlobalState.Instance.playerTurn + 1) % gamblerScripts.Count;
 
 		// DEBUG
@@ -264,6 +281,7 @@ public class GameController
 			Reset attacking flag and move to the next player
 		**/
 		GlobalState.Instance.isAttacking = false;
+		gamblerScripts[GlobalState.Instance.playerTurn].isAllowed = false;
 		GlobalState.Instance.playerTurn = (GlobalState.Instance.playerTurn + 1) % gamblerScripts.Count;
 
 		// DEBUG
@@ -323,18 +341,17 @@ public class GameController
 		// !DEBUG
 	}
 
-	public void LeaveGame(int playerId)
+	public void LeaveGame(GamblerScript player)
 	{
 		/*
 			Remove the player and update the turn
 		**/
-		gamblerScripts.RemoveAt(playerId);
-		GlobalState.Instance.playerTurn %= gamblerScripts.Count;
+		player.isAllowed = false;
+		player.enabled = false;
 
-		// DEBUG
-		GlobalState.Instance.DebugUIController.UpdateLeft(gamblerScripts.Count);
-		GlobalState.Instance.DebugUIController.UpdateTurn(gamblerScripts[GlobalState.Instance.playerTurn].name, GlobalState.Instance.playerTurn);
-		// !DEBUG
+		gamblerScripts.Remove(player);
+
+		GlobalState.Instance.playerTurn %= gamblerScripts.Count;
 
 		/*
 			If only one player left mark them as "fool" and end the game
@@ -342,6 +359,7 @@ public class GameController
 		if (gamblerScripts.Count == 1)
 		{
 			GlobalState.Instance.foolPlayer = gamblerScripts[0].initialTurn;
+			gamblerScripts[0].isAllowed = false;
 			gamblerScripts[0].enabled = false;
 
 			// DEBUG
@@ -350,6 +368,12 @@ public class GameController
 			// !DEBUG
 
 			gamblerScripts.Clear();
+			return;
 		}
+
+		// DEBUG
+		GlobalState.Instance.DebugUIController.UpdateLeft(gamblerScripts.Count);
+		GlobalState.Instance.DebugUIController.UpdateTurn(gamblerScripts[GlobalState.Instance.playerTurn].name, GlobalState.Instance.playerTurn);
+		// !DEBUG
 	}
 }

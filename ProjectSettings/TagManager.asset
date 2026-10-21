@@ -6,6 +6,8 @@ TagManager:
   tags:
   - DebugUI
   - Gambler
+  - UI
+  - AnimationOrchestrator
   layers:
   - Default
   - TransparentFX

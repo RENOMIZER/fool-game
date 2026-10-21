@@ -3,56 +3,36 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Linq;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public partial class GamblerScript : MonoBehaviour
 {
-	private static WaitForSeconds _waitForSeconds0_01 = new WaitForSeconds(0.01f);
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 	public List<Card> selectedCards = new();
 	public GameObject cardPrefab;
-	public GameObject cameraRoot;
 	public Transform handPivot;
 
-	public bool isBot;
+	public bool isAllowed = false;
+	public bool isBot = true;
+
 	public int initialTurn;
-	public int currentTurn;
 
 	delegate void UpdateBehavior();
 	UpdateBehavior updateBehavior;
 
 	static WaitForSeconds _waitForSeconds0_7 = new(0.7f);
-	static Vector3 defaultCameraRotation = new(36.512f, 0, 0);
-	static Vector2 screenDimensions;
-	static readonly float smoothSpeed = 10f;
+	static WaitForSeconds _waitForSeconds0_01 = new(0.01f);
 
-	static InputAction viewAround;
-
-	void Awake()
+	void Start()
 	{
 		if (isBot) updateBehavior = BotBehaviour;
-		else
-		{
-			updateBehavior = PlayerBehaviour;
-			viewAround = InputSystem.actions.FindAction("view");
-			screenDimensions = new(Screen.width, Screen.height);
-		}
+		else updateBehavior = PlayerBehaviour;
 	}
 
 	void Update()
 	{
-		if (!isBot) PlayerLookArround();
-
-		if (GlobalState.Instance.GameController.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady || GlobalState.Instance.playerAnimation != PlayerAnimation.None) return;
-
-		if (GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn] != this) return;
-
-		if (isBot) Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.GameController.gamblerScripts.Count}; cards left: {cards.Count}");
-
-		currentTurn = GlobalState.Instance.playerTurn;
+		if (!isAllowed) return;
 
 		updateBehavior();
 	}
@@ -83,56 +63,11 @@ public partial class GamblerScript : MonoBehaviour
 	{
 		if (cards.Count == 0)
 		{
-			GlobalState.Instance.GameController.LeaveGame(currentTurn);
-
-			enabled = false;
+			GlobalState.Instance.GameController.LeaveGame(this);
 
 			Debug.Log($"{gameObject.name} I'm out, players left: {GlobalState.Instance.GameController.gamblerScripts.Count}; cards left: {cards.Count}");
 
 			return;
 		}
-	}
-
-	void PlayerLookArround()
-	{
-		Quaternion targetRotation;
-
-		if (viewAround.IsPressed())
-		{
-
-			Vector2 normalizedMouse = (Mouse.current.position.ReadValue() - screenDimensions / 2) / screenDimensions * 2;
-			normalizedMouse.x = Mathf.Clamp(normalizedMouse.x, -1, 1);
-			normalizedMouse.y = Mathf.Clamp(normalizedMouse.y, -1, 1) * -1;
-
-			targetRotation = Quaternion.Euler(
-				defaultCameraRotation.x + normalizedMouse.y * (normalizedMouse.y > 0 ? 30 : 50),
-				defaultCameraRotation.y + normalizedMouse.x * 50, 0);
-
-			Debug.Log($"X: {Mouse.current.position.ReadValue().x}, Y: {Mouse.current.position.ReadValue().y}");
-			Debug.Log($"X: {normalizedMouse.x}, Y: {normalizedMouse.y}");
-		}
-		else
-		{
-			targetRotation = Quaternion.Euler(defaultCameraRotation);
-		}
-
-		cameraRoot.transform.rotation = Quaternion.Slerp(cameraRoot.transform.rotation, targetRotation, smoothSpeed * Time.deltaTime);
-	}
-
-	IEnumerator ExecutePlayCardsRoutine(Action gameAction, PlayerAnimation animation)
-	{
-		GlobalState.Instance.playerAnimation = animation;
-
-		// Trigger animation
-
-		yield return _waitForSeconds0_01;
-
-		gameAction.Invoke();
-
-		selectedCards.Clear();
-
-		QuitGame();
-
-		GlobalState.Instance.playerAnimation = PlayerAnimation.None;
 	}
 }

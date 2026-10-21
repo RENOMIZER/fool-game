@@ -46,18 +46,25 @@ partial class GamblerScript
 
 				if (transferCard.Equals(default(Card)))
 				{
-					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.TakeCards(), PlayerAnimation.Take));
+					// StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.TakeCards(), PlayerAnimation.Take));
+					GlobalState.Instance.GameController.TakeCards();
 				}
 				else
 				{
 					selectedCards.Add(transferCard);
-					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Transfer));
+					// StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Transfer));
+					GlobalState.Instance.GameController.PlayCards(selectedCards);
 				}
 			}
 			else
 			{
-				StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Play));
+				// StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Play));
+				GlobalState.Instance.GameController.PlayCards(selectedCards);
 			}
+
+			selectedCards.Clear();
+
+			QuitGame();
 
 			return;
 		}
@@ -71,7 +78,12 @@ partial class GamblerScript
 		}
 
 		int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
-		StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), PlayerAnimation.Play));
+		// StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), PlayerAnimation.Play));
+		GlobalState.Instance.GameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
+
+		selectedCards.Clear();
+
+		QuitGame();
 
 		return;
 	}
@@ -79,6 +91,6 @@ partial class GamblerScript
 	void PlayerBehaviour()
 	{
 		GlobalState.Instance.isChooseCards = true;
-		GlobalState.Instance.humanPlayer = currentTurn;
+		GlobalState.Instance.humanPlayer = GlobalState.Instance.playerTurn;
 	}
 }
