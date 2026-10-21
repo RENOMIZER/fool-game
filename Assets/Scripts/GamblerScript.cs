@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 
 public partial class GamblerScript : MonoBehaviour
 {
+	private static WaitForSeconds _waitForSeconds0_01 = new WaitForSeconds(0.01f);
 	[NonSerialized] public RangeObservableCollection<Card> cards = new();
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 	public List<Card> selectedCards = new();
@@ -45,19 +46,11 @@ public partial class GamblerScript : MonoBehaviour
 	{
 		if (!isBot) PlayerLookArround();
 
-		if (GlobalState.Instance.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady || GlobalState.Instance.playerAnimation != PlayerAnimation.None) return;
+		if (GlobalState.Instance.GameController.gamblerScripts.Count == 0 || !GlobalState.Instance.isGameReady || GlobalState.Instance.playerAnimation != PlayerAnimation.None) return;
 
-		if (GlobalState.Instance.gamblerScripts[GlobalState.Instance.playerTurn] != this) return;
+		if (GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn] != this) return;
 
-		if (GlobalState.Instance.gamblerScripts.Count == 1)
-		{
-			Debug.Log($"{gameObject.name} I'm a fool, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
-			GlobalState.Instance.EndGame();
-			enabled = false;
-			return;
-		}
-
-		if (isBot) Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
+		if (isBot) Debug.Log($"{gameObject.name} my turn, players left: {GlobalState.Instance.GameController.gamblerScripts.Count}; cards left: {cards.Count}");
 
 		currentTurn = GlobalState.Instance.playerTurn;
 
@@ -90,11 +83,11 @@ public partial class GamblerScript : MonoBehaviour
 	{
 		if (cards.Count == 0)
 		{
-			GlobalState.Instance.LeaveGame(currentTurn);
+			GlobalState.Instance.GameController.LeaveGame(currentTurn);
 
 			enabled = false;
 
-			Debug.Log($"{gameObject.name} I'm out, players left: {GlobalState.Instance.gamblerScripts.Count}; cards left: {cards.Count}");
+			Debug.Log($"{gameObject.name} I'm out, players left: {GlobalState.Instance.GameController.gamblerScripts.Count}; cards left: {cards.Count}");
 
 			return;
 		}
@@ -132,7 +125,7 @@ public partial class GamblerScript : MonoBehaviour
 
 		// Trigger animation
 
-		yield return _waitForSeconds0_7;
+		yield return _waitForSeconds0_01;
 
 		gameAction.Invoke();
 

@@ -26,6 +26,6 @@ public class UIController
 	{
 		if (GlobalState.Instance.humanPlayer == null || GlobalState.Instance.playerTurn != GlobalState.Instance.humanPlayer || !GlobalState.Instance.isAttacking) return;
 
-		GlobalState.Instance.TakeCards();
+		GlobalState.Instance.GameController.TakeCards();
 	}
 }

@@ -6,14 +6,11 @@ using UnityEngine.UIElements;
 public partial class GlobalState : MonoBehaviour
 {
 	public static GlobalState Instance { get; private set; }
-	static readonly WaitUntil _waitUntilGlobalAnimation = new(() => Instance.currentAnimation == GlobalAnimation.None);
 
 
 	public DebugUIController DebugUIController { get; private set; }
 	public UIController UIController { get; private set; }
-
-	public readonly List<Card> tableCards = new();
-	public readonly List<GamblerScript> gamblerScripts = new();
+	public GameController GameController { get; private set; }
 
 	public bool isChooseCards = false;
 	public bool isGameReady = false;
@@ -21,18 +18,11 @@ public partial class GlobalState : MonoBehaviour
 	public bool isTransfer = false;
 
 	public PlayerAnimation playerAnimation = PlayerAnimation.None;
-	public GlobalAnimation currentAnimation = GlobalAnimation.None;
 
 	[NonSerialized] public int? foolPlayer = null;
 	[NonSerialized] public int? humanPlayer = null;
 	public int playerTurn;
-
 	public Card trumpCard;
-	public PanelRenderer debugPanelRenderer;
-	public PanelRenderer uiPanelRenderer;
-
-	StyleFont debugFont;
-	List<Card> deck = new();
 
 	void OnEnable()
 	{
@@ -42,19 +32,21 @@ public partial class GlobalState : MonoBehaviour
 			return;
 		}
 
-		DebugUIController = new DebugUIController(debugPanelRenderer, debugFont);
-		UIController = new UIController(uiPanelRenderer);
+		PanelRenderer debugUIPanelRenderer = GameObject.FindGameObjectWithTag("DebugUI").GetComponent<PanelRenderer>();
+		Font debugUIFont = Resources.Load<Font>("Fonts/NotoSerif");
+		DebugUIController = new(debugUIPanelRenderer, debugUIFont);
+
+		PanelRenderer UIPanelRenderer = GameObject.FindGameObjectWithTag("UI").GetComponent<PanelRenderer>();
+		UIController = new(UIPanelRenderer);
+
+		GameController = new();
 
 		Instance = this;
 	}
 
-	void Awake()
-	{
-		debugFont = Resources.Load<Font>("Fonts/NotoSerif");
-	}
-
 	void Start()
 	{
-		InitiateGame();
+		GameController.InitiateGame();
+		GameController.StartGame();
 	}
 }

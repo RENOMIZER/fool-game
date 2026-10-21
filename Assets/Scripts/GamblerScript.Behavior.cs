@@ -10,7 +10,7 @@ partial class GamblerScript
 			bool unsuccessfulDef = false;
 
 			List<Card> remainingCards = new(cards);
-			foreach (Card attackCard in GlobalState.Instance.tableCards)
+			foreach (Card attackCard in GlobalState.Instance.GameController.tableCards)
 			{
 				Card defendCard = remainingCards
 					.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
@@ -40,23 +40,23 @@ partial class GamblerScript
 				selectedCards.Clear();
 
 				Card transferCard = cards
-					.Where(c => c.Price == GlobalState.Instance.tableCards[0].Price)
+					.Where(c => c.Price == GlobalState.Instance.GameController.tableCards[0].Price)
 					.OrderBy(c => c.Price)
 					.FirstOrDefault();
 
 				if (transferCard.Equals(default(Card)))
 				{
-					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.TakeCards(), PlayerAnimation.Take));
+					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.TakeCards(), PlayerAnimation.Take));
 				}
 				else
 				{
 					selectedCards.Add(transferCard);
-					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), PlayerAnimation.Transfer));
+					StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Transfer));
 				}
 			}
 			else
 			{
-				StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(selectedCards), PlayerAnimation.Play));
+				StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(selectedCards), PlayerAnimation.Play));
 			}
 
 			return;
@@ -71,7 +71,7 @@ partial class GamblerScript
 		}
 
 		int randomIndex = UnityEngine.Random.Range(0, cardsByPrice.Values.Count);
-		StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), PlayerAnimation.Play));
+		StartCoroutine(ExecutePlayCardsRoutine(() => GlobalState.Instance.GameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex)), PlayerAnimation.Play));
 
 		return;
 	}

@@ -82,7 +82,7 @@ public class CardScript : MonoBehaviour
 
 		if (!isSelected) playerScript.selectedCards.Add(card);
 
-		Fail fail = GlobalState.Instance.PlayCards(playerScript.selectedCards);
+		Fail fail = GlobalState.Instance.GameController.PlayCards(playerScript.selectedCards);
 		GlobalState.Instance.DebugUIController.UpdateLast(fail);
 
 		Debug.Log(fail);

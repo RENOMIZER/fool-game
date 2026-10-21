@@ -45,7 +45,8 @@ public class DebugUIController
 
 	void OnNewGameClicked()
 	{
-		GlobalState.Instance.InitiateGame();
+		GlobalState.Instance.GameController.InitiateGame();
+		GlobalState.Instance.GameController.StartGame();
 		Debug.Log("New game started");
 	}
 
