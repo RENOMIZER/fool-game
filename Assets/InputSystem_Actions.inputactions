@@ -27,9 +27,19 @@
                     "priority": 0
                 },
                 {
-                    "name": "View",
+                    "name": "View Around",
                     "type": "Button",
                     "id": "693cbca1-4875-48c6-b7ed-50e699eb9115",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "View Table",
+                    "type": "Button",
+                    "id": "edeffc5b-f85d-4841-ac7a-765efc77ef82",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -67,7 +77,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "View",
+                    "action": "View Around",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a94a5faf-21d5-43c6-8802-733c94bca923",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "View Table",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

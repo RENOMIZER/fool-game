@@ -6,6 +6,7 @@ using UnityEngine;
 public class GameController
 {
 	public readonly List<Card> tableCards = new();
+	public readonly Dictionary<Card, GameObject> spawnedCards = new();
 	public readonly List<GamblerScript> gamblerScripts = new();
 
 	List<Card> deck = new();
@@ -83,24 +84,6 @@ public class GameController
 		GlobalState.Instance.DebugUIController.UpdateTurn(gamblerScripts[GlobalState.Instance.playerTurn].name, GlobalState.Instance.playerTurn);
 		GlobalState.Instance.DebugUIController.UpdateDeck(deck);
 		// !DEBUG
-	}
-
-	public void StartGame()
-	{
-		TableView table = GameObject.FindGameObjectWithTag("Table").GetComponent<TableView>();
-
-		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.StayDown"));
-		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.SlideUp"));
-		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.StayUp"));
-
-		GlobalState.Instance.AnimationOrchestrator.Enqueue(StartGameCoroutine);
-	}
-
-	private IEnumerator StartGameCoroutine()
-	{
-		GlobalState.Instance.isGameReady = true;
-
-		yield break;
 	}
 
 	public Fail PlayCards(List<Card> cards)

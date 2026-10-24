@@ -85,8 +85,6 @@ public class CardScript : MonoBehaviour
 		Fail fail = GlobalState.Instance.GameController.PlayCards(playerScript.selectedCards);
 		GlobalState.Instance.DebugUIController.UpdateLast(fail);
 
-		Debug.Log(fail);
-
 		if (fail != Fail.None)
 		{
 			Debug.Log("reseting");

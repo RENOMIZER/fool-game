@@ -11,6 +11,7 @@ public partial class GlobalState : MonoBehaviour
 	public UIController UIController { get; private set; }
 	public GameController GameController { get; private set; }
 	public AnimationOrchestrator AnimationOrchestrator { get; private set; }
+	public GameManager GameManager { get; private set; }
 
 	public bool isChooseCards = false;
 	public bool isGameReady = false;
@@ -57,21 +58,10 @@ public partial class GlobalState : MonoBehaviour
 			Find animation orchestrator
 		**/
 		AnimationOrchestrator = GameObject.FindGameObjectWithTag("AnimationOrchestrator").GetComponent<AnimationOrchestrator>();
-	}
 
-	void Start()
-	{
-		GameController.InitiateGame();
-		GameController.StartGame();
-	}
-
-	void Update()
-	{
-		if (!isGameReady || GameController.gamblerScripts.Count == 0) return;
-
-		if (!AnimationOrchestrator.isAnimationPlaying && !GameController.gamblerScripts[playerTurn].isAllowed)
-		{
-			GameController.gamblerScripts[playerTurn].isAllowed = true;
-		}
+		/*
+			Find game manager
+		**/
+		GameManager = GameObject.FindGameObjectWithTag("GameManager").GetComponent<GameManager>();
 	}
 }

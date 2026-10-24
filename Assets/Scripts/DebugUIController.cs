@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -45,8 +44,7 @@ public class DebugUIController
 
 	void OnNewGameClicked()
 	{
-		GlobalState.Instance.GameController.InitiateGame();
-		GlobalState.Instance.GameController.StartGame();
+		GlobalState.Instance.GameManager.StartGame();
 		Debug.Log("New game started");
 	}
 

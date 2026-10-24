@@ -8,6 +8,8 @@ TagManager:
   - Gambler
   - UI
   - AnimationOrchestrator
+  - Table
+  - GameManager
   layers:
   - Default
   - TransparentFX
