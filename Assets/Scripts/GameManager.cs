@@ -1,9 +1,12 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+	[NonSerialized] public Dictionary<Card, GameObject> spawnedCards = new();
+
 	void Start()
 	{
 		StartGame();
@@ -33,69 +36,108 @@ public class GameManager : MonoBehaviour
 		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.SlideUp"));
 		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => table.PlayStateAndWait("Base Layer.StayUp"));
 
-		GlobalState.Instance.AnimationOrchestrator.Enqueue(StartGameCoroutine);
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => GlobalState.Instance.isGameReady = true);
 	}
 
-	private IEnumerator StartGameCoroutine()
+	public void MoveCardsToTable(List<Card> cards)
 	{
-		GlobalState.Instance.isGameReady = true;
+		GamblerScript currentPlayer = GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn];
 
-		yield break;
+
+		foreach (var card in cards)
+		{
+			spawnedCards.Add(card, currentPlayer.spawnedCards[card]);
+			currentPlayer.cards.Remove(card);
+			currentPlayer.spawnedCards.Remove(card);
+
+			GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+				MoveCardAndWait(spawnedCards[card].GetComponent<CardScript>(), new Vector3(-0.094f, -0.212f, 0.189f), Quaternion.Euler(-39.481f, 180, 0))
+			);
+		}
 	}
 
-	// public void MoveTableCards(List<Card> cards)
-	// {
-	// 	foreach (Card card in cards) GlobalState.Instance.GameController.spawnedCards
-	// 		.Add(card, GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn].spawnedCards[card]);
+	IEnumerator MoveCardAndWait(CardScript card, Vector3? tagetLocalPosition = null, Quaternion? tagetLocalRotation = null)
+	{
+		if (tagetLocalPosition.HasValue)
+			card.targetLocalPosition = tagetLocalPosition.Value;
+		else
+			card.targetLocalPosition = card.transform.localPosition;
 
-	// 	GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn].cards.RemoveRange(cards);
+		if (tagetLocalRotation.HasValue)
+			card.targetLocalRotation = tagetLocalRotation.Value;
+		else
+			card.targetLocalRotation = card.transform.localRotation;
 
-	// 	MoveCards();
-	// }
+		yield return new WaitUntil(() =>
+			Vector3.Distance(
+				card.transform.localPosition,
+				card.targetLocalPosition) < 0.001f &&
+			Quaternion.Angle(
+				card.transform.localRotation,
+				card.targetLocalRotation) < 0.1f
+		);
+	}
 
-	// public void MoveTableCards(Card card)
-	// {
-	// 	GlobalState.Instance.GameController.spawnedCards.Add(card, GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn].spawnedCards[card]);
+	public void MoveCardsToTable(Card card)
+	{
+		GamblerScript currentPlayer = GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn];
 
-	// 	GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn].cards.Remove(card);
+		spawnedCards.Add(card, currentPlayer.spawnedCards[card]);
+		currentPlayer.cards.Remove(card);
+		currentPlayer.spawnedCards.Remove(card);
 
-	// 	MoveCards();
-	// }
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+			MoveCardAndWait(spawnedCards[card].GetComponent<CardScript>(), new Vector3(-0.094f, -0.212f, 0.189f), Quaternion.Euler(-39.481f, 180, 0))
+		);
+	}
 
-	// private void MoveCards()
-	// {
-	// 	foreach (var card in GlobalState.Instance.GameController.spawnedCards.Values)
-	// 	{
-	// 		CardScript cardScript = card.GetComponent<CardScript>();
+	public void MoveCardsToPlayer()
+	{
+		GamblerScript currentPlayer = GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn];
 
-	// 		cardScript.targetLocalPosition = new Vector3(0f, -0.3411f, 0.3067f);
-	// 		cardScript.targetLocalRotation = Quaternion.Euler(39, 0, 0);
+		foreach (var card in spawnedCards)
+		{
+			GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+				MoveCardAndWait(card.Value.GetComponent<CardScript>(), new Vector3(-0.094f, -0.312f, 0.189f), Quaternion.Euler(-39.481f, 180, 0))
+			);
 
-	// 		GlobalState.Instance.AnimationOrchestrator.Enqueue(() => MoveCardsCoroutine(cardScript));
-	// 	}
-	// }
+			currentPlayer.cards.Add(card.Key);
+		}
 
-	// private IEnumerator MoveCardsCoroutine(CardScript cardScript)
-	// {
-	// 	yield return new WaitUntil(() =>
-	// 		cardScript.transform.localPosition == cardScript.targetLocalPosition &&
-	// 		cardScript.transform.localRotation == cardScript.targetLocalRotation);
-	// }
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+		{
+			foreach (var card in spawnedCards)
+			{
+				Destroy(card.Value);
+			}
 
-	// public void ClearTableCards()
-	// {
-	// 	GlobalState.Instance.AnimationOrchestrator.Enqueue(ClearCardsCoroutine);
-	// }
+			spawnedCards.Clear();
+		});
+	}
 
-	// public IEnumerator ClearCardsCoroutine()
-	// {
-	// 	foreach (var card in GlobalState.Instance.GameController.spawnedCards.Values)
-	// 	{
-	// 		Destroy(card);
-	// 	}
+	public void DeleteCards(List<Card> cards)
+	{
+		GamblerScript currentPlayer = GlobalState.Instance.GameController.gamblerScripts[GlobalState.Instance.playerTurn];
 
-	// 	GlobalState.Instance.GameController.spawnedCards.Clear();
+		foreach (var card in cards)
+		{
+			spawnedCards.Add(card, currentPlayer.spawnedCards[card]);
+			currentPlayer.cards.Remove(card);
+			currentPlayer.spawnedCards.Remove(card);
 
-	// 	yield break;
-	// }
+			GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+				MoveCardAndWait(spawnedCards[card].GetComponent<CardScript>(), new Vector3(-0.094f, -0.212f, 0.189f), Quaternion.Euler(-39.481f, 180, 0))
+			);
+		}
+
+		GlobalState.Instance.AnimationOrchestrator.Enqueue(() =>
+		{
+			foreach (var card in spawnedCards)
+			{
+				Destroy(card.Value);
+			}
+
+			spawnedCards.Clear();
+		});
+	}
 }

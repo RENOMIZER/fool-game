@@ -6,7 +6,6 @@ using UnityEngine;
 public class GameController
 {
 	public readonly List<Card> tableCards = new();
-	public readonly Dictionary<Card, GameObject> spawnedCards = new();
 	public readonly List<GamblerScript> gamblerScripts = new();
 
 	List<Card> deck = new();
@@ -108,8 +107,10 @@ public class GameController
 		/*
 			Move playing cards from player's hand to table
 		**/
+		// gamblerScripts[GlobalState.Instance.playerTurn].cards.RemoveRange(cards);
+		GlobalState.Instance.GameManager.MoveCardsToTable(cards);
+
 		tableCards.AddRange(cards);
-		gamblerScripts[GlobalState.Instance.playerTurn].cards.RemoveRange(cards);
 
 		// DEBUG
 		Debug.Log($"{gamblerScripts[GlobalState.Instance.playerTurn].name} has {gamblerScripts[GlobalState.Instance.playerTurn].cards.Count} cards left");
@@ -176,8 +177,10 @@ public class GameController
 		/*
 			Beat cards
 		**/
+		// gamblerScripts[GlobalState.Instance.playerTurn].cards.RemoveRange(cards);
+		GlobalState.Instance.GameManager.DeleteCards(cards);
+
 		tableCards.Clear();
-		gamblerScripts[GlobalState.Instance.playerTurn].cards.RemoveRange(cards);
 
 		// DEBUG
 		Debug.Log($"Removing cards from {gamblerScripts[GlobalState.Instance.playerTurn].name}");
@@ -226,8 +229,10 @@ public class GameController
 		/*
 			Move playing card from player's hand to table
 		**/
+		// gamblerScripts[GlobalState.Instance.playerTurn].cards.Remove(card);
+		GlobalState.Instance.GameManager.MoveCardsToTable(card);
+
 		tableCards.Add(card);
-		gamblerScripts[GlobalState.Instance.playerTurn].cards.Remove(card);
 
 		/*
 			Move to the next player
@@ -250,7 +255,9 @@ public class GameController
 		/*
 			Move played cards from table to player's hand
 		**/
-		gamblerScripts[GlobalState.Instance.playerTurn].cards.AddRange(tableCards);
+		GlobalState.Instance.GameManager.MoveCardsToPlayer();
+		// gamblerScripts[GlobalState.Instance.playerTurn].cards.AddRange(tableCards);
+
 		tableCards.Clear();
 
 		Debug.Log($"{gamblerScripts[GlobalState.Instance.playerTurn].name} has {gamblerScripts[GlobalState.Instance.playerTurn].cards.Count} cards left");

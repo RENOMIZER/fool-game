@@ -28,9 +28,9 @@ partial class GamblerScript
 
 	void DeleteCard(Card card)
 	{
-		Destroy(spawnedCards[card]);
+		// Destroy(spawnedCards[card]);
 
-		spawnedCards.Remove(card);
+		// spawnedCards.Remove(card);
 
 		RearrangeCards();
 	}

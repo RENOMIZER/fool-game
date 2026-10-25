@@ -15,6 +15,20 @@ public class AnimationOrchestrator : MonoBehaviour
 		if (!isAnimationPlaying) StartCoroutine(ProcessQueue());
 	}
 
+	public void Enqueue(Action action)
+	{
+		queue.Enqueue(() => WrapAndEnqueue(action));
+
+		if (!isAnimationPlaying) StartCoroutine(ProcessQueue());
+	}
+
+	private IEnumerator WrapAndEnqueue(Action action)
+	{
+		action.Invoke();
+
+		yield break;
+	}
+
 	public void EnqueueParallel(params Func<IEnumerator>[] actions)
 	{
 		Enqueue(() => RunParallel(actions));
