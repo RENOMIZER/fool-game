@@ -158,6 +158,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 419ed4a5c28ff1eb9b9c1360a25a97f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+--- !u!114 &182055761 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
+  m_PrefabInstance: {fileID: 245391179}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac8c64f63cd9ba58a9d6b995b5bf20b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
 --- !u!1001 &245391179
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -252,6 +263,28 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4355714835498160415, guid: bb927c56fa1cdaf0f85f908b356a591c, type: 3}
   m_PrefabInstance: {fileID: 1655026928}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &361211108 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
+  m_PrefabInstance: {fileID: 1117145830}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac8c64f63cd9ba58a9d6b995b5bf20b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
+--- !u!114 &372847797 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
+  m_PrefabInstance: {fileID: 1348499981}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac8c64f63cd9ba58a9d6b995b5bf20b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
 --- !u!1 &700690703
 GameObject:
   m_ObjectHideFlags: 0
@@ -296,6 +329,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0084c97bdc9fbf90a6938d59f4c2bb8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  gamblerScripts:
+  - {fileID: 361211108}
+  - {fileID: 1453435004}
+  - {fileID: 182055761}
+  - {fileID: 372847797}
+  uiController: {fileID: 1377506988}
+  tableView: {fileID: 157507057}
+  animationOrchestrator: {fileID: 2107660807}
+  debugUIController: {fileID: 1438879434}
+  spawnedCards: []
 --- !u!4 &806273253 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3303476277097565342, guid: bb927c56fa1cdaf0f85f908b356a591c, type: 3}
@@ -456,55 +499,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f133dd1c9b8a7763da058358f41ef8a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraScript
---- !u!1 &1059873768
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1059873769}
-  - component: {fileID: 1059873770}
-  m_Layer: 0
-  m_Name: GlobalState
-  m_TagString: GameController
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1059873769
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1059873768}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1104751779}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1059873770
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1059873768}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0cf0c240e30df059cb36e07bff506326, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GlobalState
-  isChooseCards: 0
-  isGameReady: 0
-  isAttacking: 0
-  isTransfer: 0
-  playerTurn: 0
 --- !u!1 &1104751778
 GameObject:
   m_ObjectHideFlags: 0
@@ -534,7 +528,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1059873769}
   - {fileID: 2107660806}
   - {fileID: 700690704}
   m_Father: {fileID: 0}
@@ -762,6 +755,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
+      propertyPath: <IsBot>k__BackingField
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6274001267947450481, guid: ab4680426c52eb1868067d510eace62e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: -45.6
@@ -861,6 +858,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1377506987}
   - component: {fileID: 1377506986}
+  - component: {fileID: 1377506988}
   m_Layer: 5
   m_Name: PlayerUI
   m_TagString: UI
@@ -941,6 +939,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1377506988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1377506985}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d35997162d62eb80a9052148eedd716, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UIController
+  humanPlayer: {fileID: 372847797}
 --- !u!1 &1438879431
 GameObject:
   m_ObjectHideFlags: 0
@@ -951,6 +962,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1438879433}
   - component: {fileID: 1438879432}
+  - component: {fileID: 1438879434}
   m_Layer: 5
   m_Name: DebugUI
   m_TagString: DebugUI
@@ -1031,6 +1043,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1438879434
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1438879431}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43fe4f2e0489305af8872da358591fc8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DebugUIController
+  debugFont:
+    m_Value: {fileID: 12800000, guid: 6768b0cbc5b23eddda0c4d9117018e44, type: 3}
+    m_Keyword: 0
+--- !u!114 &1453435004 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5122512539250967405, guid: ab4680426c52eb1868067d510eace62e, type: 3}
+  m_PrefabInstance: {fileID: 1205906220}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ac8c64f63cd9ba58a9d6b995b5bf20b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
 --- !u!4 &1610864424 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7250039285543235884, guid: ab4680426c52eb1868067d510eace62e, type: 3}

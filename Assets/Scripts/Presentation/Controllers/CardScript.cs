@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,8 +9,6 @@ public class CardScript : MonoBehaviour
 	private static readonly int IsSelectedHash = Animator.StringToHash("isSelected");
 	public GamblerScript playerScript;
 	public Card card;
-	public Quaternion targetLocalRotation;
-	public Vector3 targetLocalPosition;
 
 	bool isMouseOver = false;
 	bool isSelected = false;
@@ -21,7 +20,7 @@ public class CardScript : MonoBehaviour
 
 	void OnEnable()
 	{
-		if (playerScript == null) return;
+		if (playerScript == null || playerScript.IsBot) return;
 
 		leftClick = InputSystem.actions.FindAction("Play");
 		rightClick = InputSystem.actions.FindAction("Select");
@@ -33,25 +32,15 @@ public class CardScript : MonoBehaviour
 	}
 	void OnDisable()
 	{
-		if (playerScript == null) return;
+		if (playerScript == null || playerScript.IsBot) return;
 
 		leftClick.performed -= OnLeftClick;
 		rightClick.performed -= OnRightClick;
 	}
 
-	void Update()
+	public void ResetCardState()
 	{
-		transform.SetLocalPositionAndRotation(
-			Vector3.Lerp(transform.localPosition, targetLocalPosition, moveSpeed * Time.deltaTime),
-			Quaternion.Slerp(transform.localRotation, targetLocalRotation, moveSpeed * Time.deltaTime)
-		);
-
-		if (!GlobalState.Instance.isChooseCards || !isMouseOver || playerScript == null) return;
-	}
-
-	void Reset()
-	{
-		if (isSelected && !isMouseOver) animator.SetBool(IsSelectedHash, false);
+		if (isSelected && !isMouseOver && animator != null) animator.SetBool(IsSelectedHash, false);
 
 		isSelected = false;
 	}
@@ -62,46 +51,36 @@ public class CardScript : MonoBehaviour
 	{
 		isMouseOver = true;
 
-		if (animator != null)
-			if (!isSelected && GlobalState.Instance.isChooseCards) animator.SetBool(IsSelectedHash, true);
+		if (animator != null && playerScript != null && playerScript.IsAllowed)
+			if (!isSelected) animator.SetBool(IsSelectedHash, true);
 	}
 
 	public void OnChildMouseExit()
 	{
 		isMouseOver = false;
 
-		if (animator != null)
-			if (!isSelected && GlobalState.Instance.isChooseCards) animator.SetBool(IsSelectedHash, false);
+		if (animator != null && playerScript != null && playerScript.IsAllowed)
+			if (!isSelected) animator.SetBool(IsSelectedHash, false);
 	}
 
 	void OnLeftClick(InputAction.CallbackContext context)
 	{
-		if (IsPointerOverUI()) return;
+		if (IsPointerOverUI() || playerScript == null) return;
 
-		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+		if (!playerScript.IsAllowed || !isMouseOver) return;
 
-		if (!isSelected) playerScript.selectedCards.Add(card);
-
-		Fail fail = GlobalState.Instance.GameController.PlayCards(playerScript.selectedCards);
-		GlobalState.Instance.DebugUIController.UpdateLast(fail);
-
-		if (fail != Fail.None)
-		{
-			Debug.Log("reseting");
-			foreach (var cardObject in playerScript.spawnedCards.Values) cardObject.GetComponent<CardScript>().Reset();
-		}
-		else GlobalState.Instance.isChooseCards = false;
-
-		playerScript.selectedCards.Clear();
-		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
-
-		playerScript.QuitGame();
+		playerScript.OnHumanCardClicked(card, isSelected);
 	}
 
 	void OnRightClick(InputAction.CallbackContext context)
 	{
-		if (!GlobalState.Instance.isChooseCards || !isMouseOver) return;
+		if (playerScript == null || !playerScript.IsAllowed || !isMouseOver) return;
 
+		ToggleSelection();
+	}
+
+	private void ToggleSelection()
+	{
 		if (!isSelected)
 		{
 			isSelected = true;
@@ -112,8 +91,6 @@ public class CardScript : MonoBehaviour
 			isSelected = false;
 			playerScript.selectedCards.Remove(card);
 		}
-
-		GlobalState.Instance.DebugUIController.UpdatePlayer(playerScript.selectedCards);
 	}
 
 	private bool IsPointerOverUI()

@@ -38,15 +38,15 @@ public partial class GlobalState : MonoBehaviour
 		/*
 			Initialize debug UI controller
 		**/
-		PanelRenderer debugUIPanelRenderer = GameObject.FindGameObjectWithTag("DebugUI").GetComponent<PanelRenderer>();
-		Font debugUIFont = Resources.Load<Font>("Fonts/NotoSerif");
-		DebugUIController = new(debugUIPanelRenderer, debugUIFont);
+		// PanelRenderer debugUIPanelRenderer = GameObject.FindGameObjectWithTag("DebugUI").GetComponent<PanelRenderer>();
+		// Font debugUIFont = Resources.Load<Font>("Fonts/NotoSerif");
+		// DebugUIController = new(debugUIPanelRenderer, debugUIFont);
 
 		/*
 			Initialize UI controller
 		**/
-		PanelRenderer UIPanelRenderer = GameObject.FindGameObjectWithTag("UI").GetComponent<PanelRenderer>();
-		UIController = new(UIPanelRenderer);
+		// PanelRenderer UIPanelRenderer = GameObject.FindGameObjectWithTag("UI").GetComponent<PanelRenderer>();
+		// UIController = new(UIPanelRenderer);
 
 		/*
 			Initialize game controller

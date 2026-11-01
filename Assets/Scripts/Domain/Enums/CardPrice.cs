@@ -14,11 +14,3 @@ public enum CardPrice
 	Queen,
 	King,
 }
-
-public enum CardSuit
-{
-	Diamond,
-	Club,
-	Heart,
-	Spade
-}

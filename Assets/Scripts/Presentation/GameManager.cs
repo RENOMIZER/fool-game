@@ -1,0 +1,226 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class GameManager : MonoBehaviour
+{
+	[SerializeField] private List<GamblerScript> gamblerScripts;
+	[SerializeField] private UIController uiController;
+	[SerializeField] private TableView tableView;
+	[SerializeField] private AnimationOrchestrator animationOrchestrator;
+	[SerializeField] private DebugUIController debugUIController;
+	[SerializeField] private Collider cardsCollider;
+
+	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
+
+	private GameController _gameController;
+
+	private void Start()
+	{
+		InitializeGame();
+	}
+
+	private void Update()
+	{
+		if (_gameController == null || _gameController.gamblers.Count == 0) return;
+
+		int currentTurn = _gameController.PlayerTurn;
+		if (_gameController.gamblers.Count > currentTurn)
+		{
+			var activeGambler = _gameController.gamblers[currentTurn];
+			if (animationOrchestrator != null && !animationOrchestrator.isAnimationPlaying && !activeGambler.IsAllowed)
+			{
+				activeGambler.IsAllowed = true;
+			}
+		}
+	}
+
+	private void InitializeGame()
+	{
+		_gameController = new GameController();
+
+		if (uiController != null)
+		{
+			uiController.Init(_gameController);
+		}
+
+		if (debugUIController != null)
+		{
+			debugUIController.OnNewGameRequested -= InitializeGame;
+			debugUIController.OnNewGameRequested += InitializeGame;
+		}
+
+		_gameController.OnTrumpAssigned += HandleTrumpAssigned;
+		_gameController.OnTurnChanged += HandleTurnChanged;
+		_gameController.OnCardsMovedToTable += HandleCardsMovedToTable;
+		_gameController.OnCardsBeaten += HandleCardsBeaten;
+		_gameController.OnCardsTaken += HandleCardsTaken;
+		_gameController.OnDeckCountChanged += HandleDeckCountChanged;
+		_gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
+		_gameController.OnGameOver += HandleGameOver;
+
+		List<IGambler> igamblers = new();
+		foreach (var gambler in gamblerScripts)
+		{
+			gambler.InitController(_gameController);
+			igamblers.Add(gambler);
+		}
+
+		if (tableView != null && animationOrchestrator != null)
+		{
+			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayDown"));
+			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.SlideUp"));
+			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayUp"));
+		}
+
+		_gameController.InitiateGame(igamblers);
+	}
+
+	private void OnDestroy()
+	{
+		if (_gameController != null)
+		{
+			_gameController.OnTrumpAssigned -= HandleTrumpAssigned;
+			_gameController.OnTurnChanged -= HandleTurnChanged;
+			_gameController.OnCardsMovedToTable -= HandleCardsMovedToTable;
+			_gameController.OnCardsBeaten -= HandleCardsBeaten;
+			_gameController.OnCardsTaken -= HandleCardsTaken;
+			_gameController.OnDeckCountChanged -= HandleDeckCountChanged;
+			_gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
+			_gameController.OnGameOver -= HandleGameOver;
+		}
+	}
+
+	private void HandleTrumpAssigned(Card trumpCard)
+	{
+		Debug.Log($"Assigned {trumpCard.Price} of {trumpCard.Suit}s as trump card");
+
+		if (debugUIController != null)
+			debugUIController.UpdateTrump($"{trumpCard.Price} of {trumpCard.Suit}s");
+	}
+
+	private void HandleTurnChanged(string playerName, int turnIndex)
+	{
+		Debug.Log($"Player {playerName} ({turnIndex}) turn");
+
+		if (debugUIController != null)
+			debugUIController.UpdateTurn(playerName, turnIndex);
+	}
+
+	private void HandleDeckCountChanged(List<Card> deck)
+	{
+		if (debugUIController != null)
+			debugUIController.UpdateDeck(deck);
+	}
+
+	private void HandlePlayersCountChanged(int count)
+	{
+		Debug.Log($"{count} player's left");
+
+		if (debugUIController != null)
+			debugUIController.UpdateLeft(count);
+	}
+
+	private void HandleGameOver(int foolIndex, string name)
+	{
+		if (debugUIController != null)
+			debugUIController.UpdateLeft(0);
+
+		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
+	}
+
+	private void HandleCardsMovedToTable(List<Card> cards)
+	{
+		debugUIController.UpdateAttack(_gameController.tableCards);
+
+		foreach (var gamblerScript in gamblerScripts)
+		{
+			foreach (var card in cards)
+			{
+				if (gamblerScript.spawnedCards.ContainsKey(card))
+				{
+					GameObject cardObj = gamblerScript.spawnedCards[card];
+					gamblerScript.spawnedCards.Remove(card);
+					spawnedCards.Add(card, cardObj);
+
+					Debug.Log($"Moving {cardObj.name} to table");
+
+					animationOrchestrator.Enqueue(() =>
+						MoveCardAndWait(
+							cardObj.GetComponent<CardMovement>(),
+							targetLocalPosition: Vector3.zero, targetRotation: Quaternion.identity,
+							targetPosition: ColliderUtility.GetRandomFlatPoint(cardsCollider)
+							)
+					);
+				}
+			}
+		}
+	}
+
+	private void HandleCardsBeaten(List<Card> cards)
+	{
+		Debug.Log("Beating cards");
+
+		debugUIController.ClearAttack();
+
+		foreach (var card in cards)
+		{
+			if (spawnedCards.TryGetValue(card, out GameObject cardObj))
+			{
+				CardScript cardScript = cardObj.GetComponent<CardScript>();
+				// animationOrchestrator.Enqueue(() =>
+				// 	MoveCardAndWait(cardScript, cardScript.transform.position + new Vector3(0, -0.01f, 0), cardScript.transform.rotation)
+				// );
+			}
+		}
+
+		animationOrchestrator.Enqueue(() =>
+		{
+			foreach (var kpv in spawnedCards)
+			{
+				var cardObj = kpv.Value;
+
+				Destroy(cardObj);
+			}
+
+			spawnedCards.Clear();
+		});
+	}
+
+	private void HandleCardsTaken(List<Card> cards)
+	{
+		Debug.Log("Taking cards");
+
+		debugUIController.ClearAttack();
+
+		foreach (var kvp in spawnedCards)
+		{
+			CardScript cardScript = kvp.Value.GetComponent<CardScript>();
+			// animationOrchestrator.Enqueue(() =>
+			// 	MoveCardAndWait(cardScript, cardScript.transform.position + new Vector3(0, -0.01f, 0), cardScript.transform.rotation)
+			// );
+		}
+
+		animationOrchestrator.Enqueue(() =>
+		{
+			foreach (var cardObj in spawnedCards.Values)
+			{
+				if (cardObj != null) Destroy(cardObj);
+			}
+			spawnedCards.Clear();
+		});
+	}
+
+	private IEnumerator MoveCardAndWait(
+		CardMovement card,
+		Vector3? targetPosition = null, Quaternion? targetRotation = null,
+		Vector3? targetLocalPosition = null, Quaternion? targetLocalRotation = null
+		)
+	{
+		card.MoveLocal(position: targetLocalPosition, rotation: targetLocalRotation);
+		card.MoveWorld(position: targetPosition, rotation: targetRotation);
+
+		yield return new WaitUntil(() => !card.IsMoving);
+	}
+}

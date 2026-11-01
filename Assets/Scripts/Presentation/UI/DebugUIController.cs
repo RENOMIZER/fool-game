@@ -1,28 +1,32 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-public class DebugUIController
+[RequireComponent(typeof(PanelRenderer))]
+public class DebugUIController : MonoBehaviour
 {
-	Label turnValLabel;
-	Label trumpValLabel;
-	Label lastValLabel;
-	Label leftValLabel;
-	GroupBox deckBox;
-	GroupBox attackBox;
-	GroupBox playerBox;
-	Button newGameButton;
-	StyleFont debugFont;
+	[SerializeField] private StyleFont debugFont;
 
-	int lastCount = 0;
+	public event Action OnNewGameRequested;
 
-	public DebugUIController(PanelRenderer panelRenderer, StyleFont _debugFont)
+	private Label turnValLabel;
+	private Label trumpValLabel;
+	private Label lastValLabel;
+	private Label leftValLabel;
+	private GroupBox deckBox;
+	private GroupBox attackBox;
+	private GroupBox playerBox;
+	private Button newGameButton;
+
+	private int lastCount = 0;
+
+	void Awake()
 	{
-		if (panelRenderer != null) panelRenderer.RegisterUIReloadCallback(OnUIReload);
-		debugFont = _debugFont;
+		GetComponent<PanelRenderer>().RegisterUIReloadCallback(OnUIReload);
 	}
 
-	void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
+	public void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
 	{
 		if (root == null) return;
 
@@ -42,10 +46,10 @@ public class DebugUIController
 		}
 	}
 
-	void OnNewGameClicked()
+	public void OnNewGameClicked()
 	{
-		GlobalState.Instance.GameManager.StartGame();
-		Debug.Log("New game started");
+		OnNewGameRequested.Invoke();
+		Debug.Log("New game requested from UI");
 	}
 
 	public void UpdateLeft(int left)
@@ -111,6 +115,13 @@ public class DebugUIController
 
 			attackBox.Add(cardLabel);
 		}
+	}
+
+	public void ClearAttack()
+	{
+		if (attackBox == null) return;
+
+		attackBox.Clear();
 	}
 
 	public void UpdatePlayer(List<Card> player)
