@@ -44,10 +44,7 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 		switch (e.Action)
 		{
 			case NotifyCollectionChangedAction.Add:
-				if (e.NewItems != null)
-				{
-					foreach (Card newCard in e.NewItems) SpawnCard(newCard);
-				}
+				if (e.NewItems != null) foreach (Card newCard in e.NewItems) SpawnCard(newCard);
 				break;
 
 			case NotifyCollectionChangedAction.Remove:

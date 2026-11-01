@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ColliderUtility
+public static class ColliderUtility
 {
 	public static Vector3 GetRandomFlatPoint(Collider collider)
 	{

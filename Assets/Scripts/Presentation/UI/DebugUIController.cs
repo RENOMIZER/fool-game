@@ -102,11 +102,9 @@ public class DebugUIController : MonoBehaviour
 		}
 	}
 
-	public void UpdateAttack(List<Card> attack)
+	public void AddAttack(List<Card> attack)
 	{
 		if (attackBox == null) return;
-
-		attackBox.Clear();
 
 		foreach (Card card in attack)
 		{

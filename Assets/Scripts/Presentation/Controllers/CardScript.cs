@@ -16,7 +16,6 @@ public class CardScript : MonoBehaviour
 
 	static InputAction leftClick;
 	static InputAction rightClick;
-	static readonly float moveSpeed = 15f;
 
 	void OnEnable()
 	{

@@ -132,7 +132,7 @@ public class GameManager : MonoBehaviour
 
 	private void HandleCardsMovedToTable(List<Card> cards)
 	{
-		debugUIController.UpdateAttack(_gameController.tableCards);
+		debugUIController.AddAttack(cards);
 
 		foreach (var gamblerScript in gamblerScripts)
 		{
@@ -218,7 +218,6 @@ public class GameManager : MonoBehaviour
 		Vector3? targetLocalPosition = null, Quaternion? targetLocalRotation = null
 		)
 	{
-		card.MoveLocal(position: targetLocalPosition, rotation: targetLocalRotation);
 		card.MoveWorld(position: targetPosition, rotation: targetRotation);
 
 		yield return new WaitUntil(() => !card.IsMoving);

@@ -76,15 +76,12 @@ public class GameController
 
 		var currentPlayer = gamblers[PlayerTurn];
 
-		foreach (var card in cards)
-		{
-			currentPlayer.Cards.Remove(card);
-		}
+		OnCardsMovedToTable?.Invoke(cards);
+
+		currentPlayer.Cards.RemoveRange(cards);
 		tableCards.AddRange(cards);
 
 		UnityEngine.Debug.Log($"Added {cards.Count} cards to the table");
-
-		OnCardsMovedToTable?.Invoke(cards);
 
 		IsAttacking = true;
 		currentPlayer.IsAllowed = false;
@@ -128,15 +125,12 @@ public class GameController
 
 		UnityEngine.Debug.Log($"Beat {tableCards.Count} cards");
 
-		var currentPlayer = gamblers[PlayerTurn];
-		foreach (var card in cards)
-		{
-			currentPlayer.Cards.Remove(card);
-		}
-		tableCards.Clear();
-
 		OnCardsMovedToTable?.Invoke(cards);
 		OnCardsBeaten?.Invoke(cards);
+
+		var currentPlayer = gamblers[PlayerTurn];
+		currentPlayer.Cards.RemoveRange(cards);
+		tableCards.Clear();
 
 		ServeCards();
 
@@ -159,11 +153,11 @@ public class GameController
 			return Fail.Skip;
 		}
 
+		OnCardsMovedToTable?.Invoke(new List<Card> { card });
+
 		var currentPlayer = gamblers[PlayerTurn];
 		currentPlayer.Cards.Remove(card);
 		tableCards.Add(card);
-
-		OnCardsMovedToTable?.Invoke(new List<Card> { card });
 
 		currentPlayer.IsAllowed = false;
 		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
@@ -176,14 +170,11 @@ public class GameController
 	{
 		var currentPlayer = gamblers[PlayerTurn];
 
-		foreach (var card in tableCards)
-		{
-			currentPlayer.Cards.Add(card);
-		}
+		OnCardsTaken?.Invoke(tableCards);
+
+		currentPlayer.Cards.AddRange(tableCards);
 
 		UnityEngine.Debug.Log($"Took {tableCards.Count} cards from the table");
-
-		OnCardsTaken?.Invoke(tableCards);
 		tableCards.Clear();
 
 		ServeCards();

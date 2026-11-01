@@ -125,9 +125,12 @@ partial class GamblerScript
 		}
 		else
 		{
+			CheckForExit(_gameController);
+
 			IsAllowed = false;
 		}
 
 		selectedCards.Clear();
+
 	}
 }

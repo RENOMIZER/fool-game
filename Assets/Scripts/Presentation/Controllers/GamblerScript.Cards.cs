@@ -44,7 +44,7 @@ public partial class GamblerScript
 		float handWidth = 0.25f;
 		float cardGap = cardCount > 1 ? handWidth / (cardCount - 1) : 0f;
 
-		Debug.Log($"Rearanging cards of {Name}. Cards: {CardsToString(_cards.ToList())}");
+		Debug.Log($"Rearanging cards of {Name}.\nCards: {DeckUtility.CardsToString(_cards.ToList())}\nSpawned cards: {DeckUtility.CardsToString(spawnedCards.Keys.ToList())}");
 
 		int idx = 0;
 		foreach (var kvp in spawnedCards)
@@ -62,17 +62,5 @@ public partial class GamblerScript
 
 			idx++;
 		}
-	}
-
-	private string CardsToString(List<Card> cards)
-	{
-		string str = "";
-
-		cards.ForEach((card) =>
-		{
-			str += $"{card.Price} of {card.Suit}s\n";
-		});
-
-		return str;
 	}
 }
