@@ -29,7 +29,7 @@ public class AnimationOrchestrator : MonoBehaviour
 		yield break;
 	}
 
-	public void EnqueueParallel(params Func<IEnumerator>[] actions)
+	public void EnqueueParallel(List<Func<IEnumerator>> actions)
 	{
 		Enqueue(() => RunParallel(actions));
 	}
@@ -47,11 +47,11 @@ public class AnimationOrchestrator : MonoBehaviour
 		isAnimationPlaying = false;
 	}
 
-	private IEnumerator RunParallel(Func<IEnumerator>[] actions)
+	private IEnumerator RunParallel(List<Func<IEnumerator>> actions)
 	{
-		if (actions.Length == 0) yield break;
+		if (actions.Count == 0) yield break;
 
-		int remaining = actions.Length;
+		int remaining = actions.Count;
 
 		foreach (Func<IEnumerator> action in actions)
 		{

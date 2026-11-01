@@ -130,10 +130,16 @@ public class GameManager : MonoBehaviour
 		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
 	}
 
-	private void HandleCardsMovedToTable(List<Card> cards)
+	private void HandleCardsMovedToTable(List<Card> cards, GamblerScript gambler)
 	{
 		debugUIController.AddAttack(cards);
 
+		Debug.Log(gambler.transform.rotation.eulerAngles);
+
+		List<Func<IEnumerator>> actionQueue = new();
+		Vector3 randomPoint = ColliderUtility.GetRandomClosestFlatPoint(cardsCollider, gambler.gameObject);
+
+		int idx = 0;
 		foreach (var gamblerScript in gamblerScripts)
 		{
 			foreach (var card in cards)
@@ -146,16 +152,18 @@ public class GameManager : MonoBehaviour
 
 					Debug.Log($"Moving {cardObj.name} to table");
 
-					animationOrchestrator.Enqueue(() =>
-						MoveCardAndWait(
+					actionQueue.Add(() => MoveCardAndWait(
 							cardObj.GetComponent<CardMovement>(),
-							targetLocalPosition: Vector3.zero, targetRotation: Quaternion.identity,
-							targetPosition: ColliderUtility.GetRandomFlatPoint(cardsCollider)
-							)
-					);
+							targetRotation: gambler.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
+							targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
+							));
+
+					idx++;
 				}
 			}
 		}
+
+		animationOrchestrator.EnqueueParallel(actionQueue);
 	}
 
 	private void HandleCardsBeaten(List<Card> cards)
@@ -164,16 +172,15 @@ public class GameManager : MonoBehaviour
 
 		debugUIController.ClearAttack();
 
-		foreach (var card in cards)
+		List<Func<IEnumerator>> actionQueue = new();
+		foreach (var kpv in spawnedCards)
 		{
-			if (spawnedCards.TryGetValue(card, out GameObject cardObj))
-			{
-				CardScript cardScript = cardObj.GetComponent<CardScript>();
-				// animationOrchestrator.Enqueue(() =>
-				// 	MoveCardAndWait(cardScript, cardScript.transform.position + new Vector3(0, -0.01f, 0), cardScript.transform.rotation)
-				// );
-			}
+			var cardObj = kpv.Value;
+
+			actionQueue.Add(() => BurnCardAndWait(cardObj.GetComponentInChildren<ParticleSystem>()));
 		}
+
+		animationOrchestrator.EnqueueParallel(actionQueue);
 
 		animationOrchestrator.Enqueue(() =>
 		{
@@ -212,14 +219,17 @@ public class GameManager : MonoBehaviour
 		});
 	}
 
-	private IEnumerator MoveCardAndWait(
-		CardMovement card,
-		Vector3? targetPosition = null, Quaternion? targetRotation = null,
-		Vector3? targetLocalPosition = null, Quaternion? targetLocalRotation = null
-		)
+	private IEnumerator MoveCardAndWait(CardMovement card, Vector3? targetPosition = null, Quaternion? targetRotation = null)
 	{
 		card.MoveWorld(position: targetPosition, rotation: targetRotation);
 
 		yield return new WaitUntil(() => !card.IsMoving);
+	}
+
+	private IEnumerator BurnCardAndWait(ParticleSystem card)
+	{
+		card.Play();
+
+		yield return new WaitUntil(() => !card.isPlaying);
 	}
 }

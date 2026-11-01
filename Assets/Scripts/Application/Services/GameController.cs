@@ -17,7 +17,7 @@ public class GameController
 
 	public event Action<Card> OnTrumpAssigned;
 	public event Action<string, int> OnTurnChanged;
-	public event Action<List<Card>> OnCardsMovedToTable;
+	public event Action<List<Card>, GamblerScript> OnCardsMovedToTable;
 	public event Action<List<Card>> OnCardsTaken;
 	public event Action<List<Card>> OnCardsBeaten;
 	public event Action<List<Card>> OnDeckCountChanged;
@@ -64,19 +64,19 @@ public class GameController
 		OnPlayersCountChanged?.Invoke(gamblers.Count);
 	}
 
-	public Fail PlayCards(List<Card> cards)
+	public Fail PlayCards(List<Card> cards, GamblerScript gambler)
 	{
-		if (IsAttacking) return PlayDefend(cards);
-		return PlayAttack(cards);
+		if (IsAttacking) return PlayDefend(cards, gambler);
+		return PlayAttack(cards, gambler);
 	}
 
-	private Fail PlayAttack(List<Card> cards)
+	private Fail PlayAttack(List<Card> cards, GamblerScript gambler)
 	{
 		if (!cards.All(card => card.Price == cards[0].Price)) return Fail.Mismatch;
 
 		var currentPlayer = gamblers[PlayerTurn];
 
-		OnCardsMovedToTable?.Invoke(cards);
+		OnCardsMovedToTable?.Invoke(cards, gambler);
 
 		currentPlayer.Cards.RemoveRange(cards);
 		tableCards.AddRange(cards);
@@ -91,14 +91,14 @@ public class GameController
 		return Fail.None;
 	}
 
-	private Fail PlayDefend(List<Card> cards)
+	private Fail PlayDefend(List<Card> cards, GamblerScript gambler)
 	{
 		if (cards.Count > tableCards.Count) return Fail.TooMuch;
 		if (cards.Count < tableCards.Count && cards.Count > 1) return Fail.NotEnough;
 
 		if (cards.Count == 1)
 		{
-			Fail fail = TransferCards(cards[0]);
+			Fail fail = TransferCards(cards[0], gambler);
 			if (fail != Fail.Skip) return fail;
 		}
 
@@ -125,7 +125,7 @@ public class GameController
 
 		UnityEngine.Debug.Log($"Beat {tableCards.Count} cards");
 
-		OnCardsMovedToTable?.Invoke(cards);
+		OnCardsMovedToTable?.Invoke(cards, gambler);
 		OnCardsBeaten?.Invoke(cards);
 
 		var currentPlayer = gamblers[PlayerTurn];
@@ -145,7 +145,7 @@ public class GameController
 		return Fail.None;
 	}
 
-	private Fail TransferCards(Card card)
+	private Fail TransferCards(Card card, GamblerScript gambler)
 	{
 		if (card.Price != tableCards[0].Price)
 		{
@@ -153,7 +153,7 @@ public class GameController
 			return Fail.Skip;
 		}
 
-		OnCardsMovedToTable?.Invoke(new List<Card> { card });
+		OnCardsMovedToTable?.Invoke(new List<Card> { card }, gambler);
 
 		var currentPlayer = gamblers[PlayerTurn];
 		currentPlayer.Cards.Remove(card);

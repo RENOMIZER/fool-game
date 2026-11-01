@@ -63,12 +63,12 @@ partial class GamblerScript
 				else
 				{
 					selectedCards.Add(transferCard);
-					_gameController.PlayCards(selectedCards);
+					_gameController.PlayCards(selectedCards, this);
 				}
 			}
 			else
 			{
-				_gameController.PlayCards(selectedCards);
+				_gameController.PlayCards(selectedCards, this);
 			}
 
 			selectedCards.Clear();
@@ -89,7 +89,7 @@ partial class GamblerScript
 		}
 
 		int randomIndex = Random.Range(0, cardsByPrice.Values.Count);
-		_gameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex));
+		_gameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex), this);
 
 		selectedCards.Clear();
 
@@ -112,7 +112,7 @@ partial class GamblerScript
 			selectedCards.Add(card);
 		}
 
-		Fail fail = _gameController.PlayCards(selectedCards);
+		Fail fail = _gameController.PlayCards(selectedCards, this);
 
 		if (fail != Fail.None)
 		{
