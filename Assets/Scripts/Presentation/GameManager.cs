@@ -5,12 +5,15 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+	private static WaitForSeconds _waitForSeconds1 = new WaitForSeconds(1);
 	[SerializeField] private List<GamblerScript> gamblerScripts;
 	[SerializeField] private UIController uiController;
 	[SerializeField] private TableView tableView;
 	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private DebugUIController debugUIController;
 	[SerializeField] private Collider cardsCollider;
+	[SerializeField] private Light MainLight;
+	[SerializeField] private Light[] PlayersLight;
 
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 
@@ -67,9 +70,13 @@ public class GameManager : MonoBehaviour
 			igamblers.Add(gambler);
 		}
 
+		tableView.SetState("Base Layer.StayDown");
+		LightsOff();
+
 		if (tableView != null && animationOrchestrator != null)
 		{
-			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayDown"));
+			animationOrchestrator.Enqueue(LightsOnAndWait);
+
 			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.SlideUp"));
 			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayUp"));
 		}
@@ -128,13 +135,29 @@ public class GameManager : MonoBehaviour
 			debugUIController.UpdateLeft(0);
 
 		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
+
+		List<Func<IEnumerator>> actionQueue = new();
+		foreach (var kpv in spawnedCards)
+		{
+			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>(), 5));
+		}
+
+		animationOrchestrator.EnqueueParallel(actionQueue);
+
+		animationOrchestrator.Enqueue(() =>
+		{
+			foreach (var kpv in spawnedCards)
+			{
+				Destroy(kpv.Value);
+			}
+
+			spawnedCards.Clear();
+		});
 	}
 
 	private void HandleCardsMovedToTable(List<Card> cards, GamblerScript gambler)
 	{
 		debugUIController.AddAttack(cards);
-
-		Debug.Log(gambler.transform.rotation.eulerAngles);
 
 		List<Func<IEnumerator>> actionQueue = new();
 		Vector3 randomPoint = ColliderUtility.GetRandomClosestFlatPoint(cardsCollider, gambler.gameObject);
@@ -144,19 +167,19 @@ public class GameManager : MonoBehaviour
 		{
 			foreach (var card in cards)
 			{
-				if (gamblerScript.spawnedCards.ContainsKey(card))
+				if (gamblerScript.SpawnedCards.ContainsKey(card))
 				{
-					GameObject cardObj = gamblerScript.spawnedCards[card];
-					gamblerScript.spawnedCards.Remove(card);
+					GameObject cardObj = gamblerScript.SpawnedCards[card];
+					gamblerScript.SpawnedCards.Remove(card);
 					spawnedCards.Add(card, cardObj);
 
 					Debug.Log($"Moving {cardObj.name} to table");
 
 					actionQueue.Add(() => MoveCardAndWait(
-							cardObj.GetComponent<CardMovement>(),
-							targetRotation: gambler.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
-							targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
-							));
+						cardObj.GetComponent<CardMovement>(),
+						targetRotation: gambler.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
+						targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
+						));
 
 					idx++;
 				}
@@ -175,9 +198,7 @@ public class GameManager : MonoBehaviour
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kpv in spawnedCards)
 		{
-			var cardObj = kpv.Value;
-
-			actionQueue.Add(() => BurnCardAndWait(cardObj.GetComponentInChildren<ParticleSystem>()));
+			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>()));
 		}
 
 		animationOrchestrator.EnqueueParallel(actionQueue);
@@ -186,28 +207,31 @@ public class GameManager : MonoBehaviour
 		{
 			foreach (var kpv in spawnedCards)
 			{
-				var cardObj = kpv.Value;
-
-				Destroy(cardObj);
+				Destroy(kpv.Value);
 			}
 
 			spawnedCards.Clear();
 		});
 	}
 
-	private void HandleCardsTaken(List<Card> cards)
+	private void HandleCardsTaken(List<Card> cards, GamblerScript gambler)
 	{
 		Debug.Log("Taking cards");
 
 		debugUIController.ClearAttack();
 
+		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kvp in spawnedCards)
 		{
-			CardScript cardScript = kvp.Value.GetComponent<CardScript>();
-			// animationOrchestrator.Enqueue(() =>
-			// 	MoveCardAndWait(cardScript, cardScript.transform.position + new Vector3(0, -0.01f, 0), cardScript.transform.rotation)
-			// );
+			GameObject cardObj = kvp.Value;
+			actionQueue.Add(() => MoveCardAndWait(
+				cardObj.GetComponent<CardMovement>(),
+				targetRotation: gambler.handPivot.rotation,
+				targetPosition: gambler.handPivot.position
+				));
 		}
+
+		animationOrchestrator.EnqueueParallel(actionQueue);
 
 		animationOrchestrator.Enqueue(() =>
 		{
@@ -226,10 +250,27 @@ public class GameManager : MonoBehaviour
 		yield return new WaitUntil(() => !card.IsMoving);
 	}
 
-	private IEnumerator BurnCardAndWait(ParticleSystem card)
+	private IEnumerator BurnCardAndWait(CardAppearance card, float duration = 1)
 	{
-		card.Play();
+		card.Burn(duration);
 
-		yield return new WaitUntil(() => !card.isPlaying);
+		yield return new WaitUntil(() => !card.IsBurning);
+	}
+
+	private void LightsOff()
+	{
+		MainLight.enabled = false;
+		foreach (Light light in PlayersLight) light.enabled = false;
+	}
+
+	private IEnumerator LightsOnAndWait()
+	{
+		MainLight.enabled = true;
+
+		yield return _waitForSeconds1;
+
+		foreach (Light light in PlayersLight) light.enabled = true;
+
+		yield return _waitForSeconds1;
 	}
 }

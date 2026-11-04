@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 public partial class GamblerScript
@@ -10,15 +8,15 @@ public partial class GamblerScript
 		CardScript cardScript = cardObject.GetComponent<CardScript>();
 		Renderer cardRenderer = cardObject.GetComponentInChildren<Renderer>();
 
-		spawnedCards.Add(card, cardObject);
-		spawnedCards[card].name = $"{card.Price} of {card.Suit}s";
+		SpawnedCards.Add(card, cardObject);
+		SpawnedCards[card].name = $"{card.Price} of {card.Suit}s";
 
 		string path = $"Textures/Cards/{card.Price}_of_{card.Suit}s";
 		Texture texture = Resources.Load<Texture>(path);
 
 		if (cardRenderer != null && texture != null)
 		{
-			cardRenderer.material.mainTexture = texture;
+			cardRenderer.materials[2].SetTexture("_BaseMap", texture);
 		}
 
 		if (!IsBot) cardScript.playerScript = this;
@@ -31,20 +29,18 @@ public partial class GamblerScript
 
 	void FlushCards()
 	{
-		foreach (var cardObj in spawnedCards.Values)
+		foreach (var cardObj in SpawnedCards.Values)
 		{
 			if (cardObj != null) Destroy(cardObj);
 		}
-		spawnedCards.Clear();
+		SpawnedCards.Clear();
 	}
 
-	void RearrangeCards()
+	public void RearrangeCards()
 	{
-		int cardCount = spawnedCards.Count;
+		int cardCount = SpawnedCards.Count;
 		float handWidth = 0.25f;
 		float cardGap = cardCount > 1 ? handWidth / (cardCount - 1) : 0f;
-
-		Debug.Log($"Rearanging cards of {Name}.\nCards: {DeckUtility.CardsToString(_cards.ToList())}\nSpawned cards: {DeckUtility.CardsToString(spawnedCards.Keys.ToList())}");
 
 		int idx = 0;
 		foreach (var kvp in spawnedCards)

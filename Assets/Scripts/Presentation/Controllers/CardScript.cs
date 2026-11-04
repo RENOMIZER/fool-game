@@ -44,14 +44,20 @@ public class CardScript : MonoBehaviour
 		isSelected = false;
 	}
 
-	public void OnChildMouseOver() { }
-
-	public void OnChildMouseEnter()
+	public void OnChildMouseOver()
 	{
 		isMouseOver = true;
 
 		if (animator != null && playerScript != null && playerScript.IsAllowed)
 			if (!isSelected) animator.SetBool(IsSelectedHash, true);
+	}
+
+	public void OnChildMouseEnter()
+	{
+		// isMouseOver = true;
+
+		// if (animator != null && playerScript != null && playerScript.IsAllowed)
+		// 	if (!isSelected) animator.SetBool(IsSelectedHash, true);
 	}
 
 	public void OnChildMouseExit()

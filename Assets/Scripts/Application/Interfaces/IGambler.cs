@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using UnityEngine;
 
 public interface IGambler
 {
@@ -7,4 +8,6 @@ public interface IGambler
 	bool IsBot { get; }
 	RangeObservableCollection<Card> Cards { get; }
 	void ClearHand();
+	void LightOff();
+	void SetLightColor(Color color);
 }

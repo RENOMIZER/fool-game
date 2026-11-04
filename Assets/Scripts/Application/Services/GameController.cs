@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 public class GameController
 {
@@ -18,13 +19,13 @@ public class GameController
 	public event Action<Card> OnTrumpAssigned;
 	public event Action<string, int> OnTurnChanged;
 	public event Action<List<Card>, GamblerScript> OnCardsMovedToTable;
-	public event Action<List<Card>> OnCardsTaken;
+	public event Action<List<Card>, GamblerScript> OnCardsTaken;
 	public event Action<List<Card>> OnCardsBeaten;
 	public event Action<List<Card>> OnDeckCountChanged;
 	public event Action<int> OnPlayersCountChanged;
 	public event Action<int, string> OnGameOver;
 
-	private readonly Random _random = new();
+	private readonly System.Random _random = new();
 
 	public void InitiateGame(List<IGambler> initialGamblers, int previousFoolIndex = -1)
 	{
@@ -166,11 +167,11 @@ public class GameController
 		return Fail.None;
 	}
 
-	public void TakeCards()
+	public void TakeCards(GamblerScript gambler)
 	{
 		var currentPlayer = gamblers[PlayerTurn];
 
-		OnCardsTaken?.Invoke(tableCards);
+		OnCardsTaken?.Invoke(tableCards, gambler);
 
 		currentPlayer.Cards.AddRange(tableCards);
 
@@ -219,6 +220,7 @@ public class GameController
 	{
 		player.IsAllowed = false;
 
+		player.LightOff();
 		gamblers.Remove(player);
 
 		PlayerTurn %= gamblers.Count;
@@ -229,6 +231,7 @@ public class GameController
 			FoolPlayerIndex = gamblers[0].GetHashCode();
 			gamblers[0].IsAllowed = false;
 
+			gamblers[0].SetLightColor(new Color(0.8584906f, 0.125534f, 0.1592885f));
 			OnGameOver?.Invoke(FoolPlayerIndex, gamblers[0].Name);
 
 			gamblers.Clear();

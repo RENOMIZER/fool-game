@@ -36,6 +36,6 @@ public class UIController : MonoBehaviour
 	{
 		if (!humanPlayer.IsAllowed || !_gameController.IsAttacking) return;
 
-		_gameController.TakeCards();
+		_gameController.TakeCards(humanPlayer);
 	}
 }

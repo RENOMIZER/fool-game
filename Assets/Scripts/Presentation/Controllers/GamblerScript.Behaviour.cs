@@ -58,7 +58,7 @@ partial class GamblerScript
 
 				if (transferCard.Equals(default(Card)))
 				{
-					_gameController.TakeCards();
+					_gameController.TakeCards(this);
 				}
 				else
 				{
@@ -118,7 +118,7 @@ partial class GamblerScript
 		{
 			Debug.Log($"Card play failed: {fail}");
 
-			foreach (var cardObject in spawnedCards.Values)
+			foreach (var cardObject in SpawnedCards.Values)
 			{
 				cardObject.GetComponent<CardScript>().ResetCardState();
 			}
@@ -131,6 +131,5 @@ partial class GamblerScript
 		}
 
 		selectedCards.Clear();
-
 	}
 }

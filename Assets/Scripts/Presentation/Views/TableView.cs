@@ -28,4 +28,11 @@ public class TableView : MonoBehaviour
 			yield return null;
 		}
 	}
+
+	public void SetState(string fullStateName)
+	{
+		int hash = Animator.StringToHash(fullStateName);
+
+		animator.Play(hash, 0, 0f);
+	}
 }

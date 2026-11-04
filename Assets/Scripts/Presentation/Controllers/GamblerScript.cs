@@ -16,11 +16,14 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 
 	public GameObject cardPrefab;
 	public Transform handPivot;
+	public Light spotlight;
 
-	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
+	[SerializeField] private Dictionary<Card, GameObject> spawnedCards = new();
 	public List<Card> selectedCards = new();
 
 	public int InitialTurn { get; set; }
+	public Dictionary<Card, GameObject> SpawnedCards { get => spawnedCards; set => spawnedCards = value; }
+
 	delegate void UpdateBehavior();
 	UpdateBehavior _updateBehavior;
 
@@ -60,6 +63,17 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 	public void ClearHand()
 	{
 		_cards.Clear();
+	}
+
+	public void LightOff()
+	{
+		spotlight.enabled = false;
+	}
+
+	public void SetLightColor(Color color)
+	{
+		spotlight.color = color;
+		spotlight.intensity = 20;
 	}
 
 	public void CheckForExit(GameController gameController)
