@@ -24,8 +24,8 @@ public class GameController
 	public event Action<List<Card>> OnDeckCountChanged;
 	public event Action<int> OnPlayersCountChanged;
 	public event Action<int, string> OnGameOver;
-
-	private readonly System.Random _random = new();
+	public event Action OnPlayerLeave;
+	public event Action OnHumanCardSelected;
 
 	public void InitiateGame(List<IGambler> initialGamblers, int previousFoolIndex = -1)
 	{
@@ -43,6 +43,7 @@ public class GameController
 		{
 			gambler.ClearHand();
 			gambler.IsAllowed = false;
+			gambler.HandlePlayerSelect += OnHumanCardSelected;
 		}
 
 		for (int dealtCards = 6 * gamblers.Count; dealtCards > 0; dealtCards--)
@@ -58,7 +59,7 @@ public class GameController
 
 		PlayerTurn = previousFoolIndex >= 0
 			? ((previousFoolIndex + 1) % gamblers.Count)
-			: _random.Next(0, gamblers.Count);
+			: UnityEngine.Random.Range(0, gamblers.Count);
 
 		OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
 		OnDeckCountChanged?.Invoke(deck);
@@ -82,7 +83,7 @@ public class GameController
 		currentPlayer.Cards.RemoveRange(cards);
 		tableCards.AddRange(cards);
 
-		UnityEngine.Debug.Log($"Added {cards.Count} cards to the table");
+		Debug.Log($"Added {cards.Count} cards to the table");
 
 		IsAttacking = true;
 		currentPlayer.IsAllowed = false;
@@ -113,6 +114,7 @@ public class GameController
 
 			if (defendCard.Equals(default(Card)) && attackCard.Suit != TrumpCard.Suit)
 			{
+				Debug.Log($"{gambler.Name} playing trump card");
 				defendCard = remainingCards
 					.Where(c => c.Suit == TrumpCard.Suit)
 					.OrderBy(c => c.Price)
@@ -238,6 +240,7 @@ public class GameController
 			return;
 		}
 
+		OnPlayerLeave?.Invoke();
 		OnPlayersCountChanged?.Invoke(gamblers.Count);
 	}
 }

@@ -81,6 +81,8 @@ public class CardScript : MonoBehaviour
 	{
 		if (playerScript == null || !playerScript.IsAllowed || !isMouseOver) return;
 
+		playerScript.OnHumanCardSelected();
+
 		ToggleSelection();
 	}
 

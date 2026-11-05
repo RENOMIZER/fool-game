@@ -132,4 +132,9 @@ partial class GamblerScript
 
 		selectedCards.Clear();
 	}
+
+	public void OnHumanCardSelected()
+	{
+		HandlePlayerSelect?.Invoke();
+	}
 }

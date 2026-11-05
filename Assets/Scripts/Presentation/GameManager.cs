@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
-	private static WaitForSeconds _waitForSeconds1 = new WaitForSeconds(1);
+	private static WaitForSeconds _waitForSeconds1 = new(1);
 	[SerializeField] private List<GamblerScript> gamblerScripts;
 	[SerializeField] private UIController uiController;
 	[SerializeField] private TableView tableView;
@@ -14,10 +14,21 @@ public class GameManager : MonoBehaviour
 	[SerializeField] private Collider cardsCollider;
 	[SerializeField] private Light MainLight;
 	[SerializeField] private Light[] PlayersLight;
+	[SerializeField] private AudioSource audioSource;
 
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 
 	private GameController _gameController;
+	private AudioClip[] lightOnAudio;
+	private AudioClip[] cardsAudio;
+	private AudioClip[] selectAudio;
+
+	private void Awake()
+	{
+		lightOnAudio = Resources.LoadAll<AudioClip>("Sfx/LightOn");
+		cardsAudio = Resources.LoadAll<AudioClip>("Sfx/Cards");
+		selectAudio = Resources.LoadAll<AudioClip>("Sfx/Select");
+	}
 
 	private void Start()
 	{
@@ -62,6 +73,8 @@ public class GameManager : MonoBehaviour
 		_gameController.OnDeckCountChanged += HandleDeckCountChanged;
 		_gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
 		_gameController.OnGameOver += HandleGameOver;
+		_gameController.OnPlayerLeave += HandlePlayerLeave;
+		_gameController.OnHumanCardSelected += HandlePlayerSelect;
 
 		List<IGambler> igamblers = new();
 		foreach (var gambler in gamblerScripts)
@@ -96,6 +109,8 @@ public class GameManager : MonoBehaviour
 			_gameController.OnDeckCountChanged -= HandleDeckCountChanged;
 			_gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
 			_gameController.OnGameOver -= HandleGameOver;
+			_gameController.OnPlayerLeave -= HandlePlayerLeave;
+			_gameController.OnHumanCardSelected -= HandlePlayerSelect;
 		}
 	}
 
@@ -129,12 +144,24 @@ public class GameManager : MonoBehaviour
 			debugUIController.UpdateLeft(count);
 	}
 
+	private void HandlePlayerLeave()
+	{
+		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+	}
+
+	private void HandlePlayerSelect()
+	{
+		audioSource.PlayOneShot(selectAudio[UnityEngine.Random.Range(0, 2)]);
+	}
+
 	private void HandleGameOver(int foolIndex, string name)
 	{
 		if (debugUIController != null)
 			debugUIController.UpdateLeft(0);
 
 		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
+
+		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kpv in spawnedCards)
@@ -245,6 +272,8 @@ public class GameManager : MonoBehaviour
 
 	private IEnumerator MoveCardAndWait(CardMovement card, Vector3? targetPosition = null, Quaternion? targetRotation = null)
 	{
+		audioSource.PlayOneShot(cardsAudio[UnityEngine.Random.Range(0, 7)]);
+
 		card.MoveWorld(position: targetPosition, rotation: targetRotation);
 
 		yield return new WaitUntil(() => !card.IsMoving);
@@ -260,16 +289,31 @@ public class GameManager : MonoBehaviour
 	private void LightsOff()
 	{
 		MainLight.enabled = false;
-		foreach (Light light in PlayersLight) light.enabled = false;
+		foreach (Light light in PlayersLight)
+		{
+			light.enabled = false;
+			light.color = new Color(1f, 0.9451f, 0.8902f);
+			light.intensity = 5;
+		}
 	}
 
 	private IEnumerator LightsOnAndWait()
 	{
 		MainLight.enabled = true;
 
+		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+
+		audioSource.clip = Resources.Load<AudioClip>("Sfx/LightHum");
+		audioSource.loop = true;
+		audioSource.volume = 0.1f;
+		audioSource.Play();
+
 		yield return _waitForSeconds1;
 
 		foreach (Light light in PlayersLight) light.enabled = true;
+		audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+
+		audioSource.volume = 0.25f;
 
 		yield return _waitForSeconds1;
 	}

@@ -24,6 +24,8 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 	public int InitialTurn { get; set; }
 	public Dictionary<Card, GameObject> SpawnedCards { get => spawnedCards; set => spawnedCards = value; }
 
+	public event Action HandlePlayerSelect;
+
 	delegate void UpdateBehavior();
 	UpdateBehavior _updateBehavior;
 
