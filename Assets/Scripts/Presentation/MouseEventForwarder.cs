@@ -1,28 +1,23 @@
+using System;
 using UnityEngine;
 
 public class MouseEventForwarder : MonoBehaviour
 {
-	private CardScript parentScript;
-
-	private void Awake()
-	{
-		parentScript = GetComponentInParent<CardScript>();
-	}
+	public event Action MouseOver;
+	public event Action MouseEnter;
+	public event Action MouseExit;
 
 	private void OnMouseOver()
 	{
-		if (parentScript != null)
-			parentScript.OnChildMouseOver();
+		MouseOver?.Invoke();
 	}
 
 	private void OnMouseEnter()
 	{
-		if (parentScript != null)
-			parentScript.OnChildMouseEnter();
+		MouseEnter?.Invoke();
 	}
 	private void OnMouseExit()
 	{
-		if (parentScript != null)
-			parentScript.OnChildMouseExit();
+		MouseExit?.Invoke();
 	}
 }

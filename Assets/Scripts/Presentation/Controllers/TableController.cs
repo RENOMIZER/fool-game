@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
-public class TableView : MonoBehaviour
+public class TableController : MonoBehaviour
 {
 	private Animator animator;
 
@@ -29,10 +29,9 @@ public class TableView : MonoBehaviour
 		}
 	}
 
-	public void SetState(string fullStateName)
+	public void PlayStateImmediate(string fullStateName)
 	{
-		int hash = Animator.StringToHash(fullStateName);
-
-		animator.Play(hash, 0, 0f);
+		animator.StopPlayback();
+		animator.Play(Animator.StringToHash(fullStateName), 0, 0f);
 	}
 }

@@ -21,11 +21,18 @@ public class CardScript : MonoBehaviour
 	{
 		if (playerScript == null || playerScript.IsBot) return;
 
+		MouseEventForwarder cardCollider;
+
 		leftClick = InputSystem.actions.FindAction("Play");
 		rightClick = InputSystem.actions.FindAction("Select");
 
+		cardCollider = GetComponentInChildren<MouseEventForwarder>();
+
 		leftClick.performed += OnLeftClick;
 		rightClick.performed += OnRightClick;
+
+		cardCollider.MouseOver += HandleChildMouseOver;
+		cardCollider.MouseExit += HandleChildMouseExit;
 
 		animator = GetComponentInChildren<Animator>();
 	}
@@ -35,6 +42,11 @@ public class CardScript : MonoBehaviour
 
 		leftClick.performed -= OnLeftClick;
 		rightClick.performed -= OnRightClick;
+
+		MouseEventForwarder cardCollider = GetComponentInChildren<MouseEventForwarder>();
+
+		cardCollider.MouseOver -= HandleChildMouseOver;
+		cardCollider.MouseExit -= HandleChildMouseExit;
 	}
 
 	public void ResetCardState()
@@ -44,7 +56,7 @@ public class CardScript : MonoBehaviour
 		isSelected = false;
 	}
 
-	public void OnChildMouseOver()
+	public void HandleChildMouseOver()
 	{
 		isMouseOver = true;
 
@@ -52,15 +64,7 @@ public class CardScript : MonoBehaviour
 			if (!isSelected) animator.SetBool(IsSelectedHash, true);
 	}
 
-	public void OnChildMouseEnter()
-	{
-		// isMouseOver = true;
-
-		// if (animator != null && playerScript != null && playerScript.IsAllowed)
-		// 	if (!isSelected) animator.SetBool(IsSelectedHash, true);
-	}
-
-	public void OnChildMouseExit()
+	public void HandleChildMouseExit()
 	{
 		isMouseOver = false;
 

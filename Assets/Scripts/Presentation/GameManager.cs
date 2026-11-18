@@ -1,19 +1,24 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using Unity.Collections.Tests.CoreCLR.TestJobs;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public class GameManager : MonoBehaviour
 {
 	private static WaitForSeconds _waitForSeconds1 = new(1);
 	[SerializeField] private List<GamblerScript> gamblerScripts;
 	[SerializeField] private UIController uiController;
-	[SerializeField] private TableView tableView;
+	[SerializeField] private TableController tableView;
 	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private DebugUIController debugUIController;
 	[SerializeField] private Collider cardsCollider;
-	[SerializeField] private Light MainLight;
-	[SerializeField] private Light[] PlayersLight;
+	[SerializeField] private Light mainLight;
+	[SerializeField] private Light[] playersLight;
+	[SerializeField] private SuitDecalController suitDecal;
+
 	[SerializeField] private AudioSource audioSource;
 
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
@@ -54,10 +59,18 @@ public class GameManager : MonoBehaviour
 	{
 		_gameController = new GameController();
 
-		if (uiController != null)
+		uiController?.Init(_gameController);
+
+		List<IGambler> igamblers = new();
+		foreach (var gambler in gamblerScripts)
 		{
-			uiController.Init(_gameController);
+			gambler.InitController(_gameController);
+			igamblers.Add(gambler);
 		}
+
+		// Debug.Log("Destroying spawned cards");
+		// foreach (var cardObj in spawnedCards.Values) Destroy(cardObj);
+		// spawnedCards.Clear();
 
 		if (debugUIController != null)
 		{
@@ -76,23 +89,16 @@ public class GameManager : MonoBehaviour
 		_gameController.OnPlayerLeave += HandlePlayerLeave;
 		_gameController.OnHumanCardSelected += HandlePlayerSelect;
 
-		List<IGambler> igamblers = new();
-		foreach (var gambler in gamblerScripts)
-		{
-			gambler.InitController(_gameController);
-			igamblers.Add(gambler);
-		}
+		LightsOff(true);
 
-		tableView.SetState("Base Layer.StayDown");
-		LightsOff();
+		suitDecal.ClearDecal();
 
-		if (tableView != null && animationOrchestrator != null)
-		{
-			animationOrchestrator.Enqueue(LightsOnAndWait);
+		animationOrchestrator.StopAllAnimations();
+		tableView.PlayStateImmediate("Base Layer.StayDown");
 
-			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.SlideUp"));
-			animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayUp"));
-		}
+		animationOrchestrator.Enqueue(LightsOnAndWait);
+		animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.SlideUp"));
+		animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayUp"));
 
 		_gameController.InitiateGame(igamblers);
 	}
@@ -118,8 +124,9 @@ public class GameManager : MonoBehaviour
 	{
 		Debug.Log($"Assigned {trumpCard.Price} of {trumpCard.Suit}s as trump card");
 
-		if (debugUIController != null)
-			debugUIController.UpdateTrump($"{trumpCard.Price} of {trumpCard.Suit}s");
+		animationOrchestrator.Enqueue(() => suitDecal.SetDecal(trumpCard.Suit));
+
+		debugUIController?.UpdateTrump($"{trumpCard.Price} of {trumpCard.Suit}s");
 	}
 
 	private void HandleTurnChanged(string playerName, int turnIndex)
@@ -156,8 +163,7 @@ public class GameManager : MonoBehaviour
 
 	private void HandleGameOver(int foolIndex, string name)
 	{
-		if (debugUIController != null)
-			debugUIController.UpdateLeft(0);
+		debugUIController?.UpdateLeft(0);
 
 		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
 
@@ -173,13 +179,17 @@ public class GameManager : MonoBehaviour
 
 		animationOrchestrator.Enqueue(() =>
 		{
-			foreach (var kpv in spawnedCards)
-			{
-				Destroy(kpv.Value);
-			}
-
+			foreach (var kpv in spawnedCards) Destroy(kpv.Value);
 			spawnedCards.Clear();
 		});
+
+		if (name != "Player")
+		{
+			animationOrchestrator.Enqueue(() => StartNewGame(name));
+			return;
+		}
+
+		ShowGameOver();
 	}
 
 	private void HandleCardsMovedToTable(List<Card> cards, GamblerScript gambler)
@@ -228,6 +238,7 @@ public class GameManager : MonoBehaviour
 			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>()));
 		}
 
+		Debug.Log("Burning spawned cards");
 		animationOrchestrator.EnqueueParallel(actionQueue);
 
 		animationOrchestrator.Enqueue(() =>
@@ -286,10 +297,15 @@ public class GameManager : MonoBehaviour
 		yield return new WaitUntil(() => !card.IsBurning);
 	}
 
-	private void LightsOff()
+	private void LightsOff(bool muted)
 	{
-		MainLight.enabled = false;
-		foreach (Light light in PlayersLight)
+		mainLight.enabled = false;
+
+		audioSource.Stop();
+
+		if (!muted) audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+
+		foreach (Light light in playersLight)
 		{
 			light.enabled = false;
 			light.color = new Color(1f, 0.9451f, 0.8902f);
@@ -299,7 +315,7 @@ public class GameManager : MonoBehaviour
 
 	private IEnumerator LightsOnAndWait()
 	{
-		MainLight.enabled = true;
+		mainLight.enabled = true;
 
 		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 
@@ -310,11 +326,47 @@ public class GameManager : MonoBehaviour
 
 		yield return _waitForSeconds1;
 
-		foreach (Light light in PlayersLight) light.enabled = true;
+		foreach (Light light in playersLight) light.enabled = true;
 		audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
 
 		audioSource.volume = 0.25f;
 
 		yield return _waitForSeconds1;
+	}
+
+	private IEnumerator StartNewGame(string name)
+	{
+		yield return _waitForSeconds1;
+
+		LightsOff(false);
+
+		int foolIndex = gamblerScripts.FindIndex(g => g.Name == name);
+
+		Destroy(gamblerScripts[foolIndex].gameObject);
+
+		gamblerScripts.RemoveAt(foolIndex);
+
+		yield return _waitForSeconds1;
+
+		if (gamblerScripts.Count > 1)
+		{
+			InitializeGame();
+			yield break;
+		}
+
+		playersLight[0].enabled = true;
+		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+
+		ShowGameEnd();
+	}
+
+	private void ShowGameOver()
+	{
+
+	}
+
+	private void ShowGameEnd()
+	{
+		Debug.Log("Game over! No oppenents left");
 	}
 }
