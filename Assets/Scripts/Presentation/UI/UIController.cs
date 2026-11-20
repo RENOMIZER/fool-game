@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(PanelRenderer))]
 public class UIController : MonoBehaviour
 {
-	[SerializeField] private GamblerScript humanPlayer;
+	[SerializeField] private GamblerController humanPlayer;
 	private GameController _gameController;
 
 	private Button takeButton;

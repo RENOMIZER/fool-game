@@ -8,7 +8,7 @@ public class GameController
 	public readonly List<Card> tableCards = new();
 	public List<Card> deck = new();
 
-	public List<IGambler> gamblers = new();
+	public List<IGamblerController> gamblers = new();
 
 	public int PlayerTurn { get; private set; }
 	public int PreviousPlayerTurn { get; private set; }
@@ -19,16 +19,15 @@ public class GameController
 
 	public event Action<Card> OnTrumpAssigned;
 	public event Action<string, int> OnTurnChanged;
-	public event Action<List<Card>, GamblerScript> OnCardsMovedToTable;
-	public event Action<List<Card>, GamblerScript> OnCardsTaken;
+	public event Action<List<Card>, IGamblerController> OnCardsMovedToTable;
+	public event Action<List<Card>, IGamblerController> OnCardsTaken;
 	public event Action<List<Card>> OnCardsBeaten;
 	public event Action<List<Card>> OnDeckCountChanged;
 	public event Action<int> OnPlayersCountChanged;
-	public event Action<int, string> OnGameOver;
+	public event Action<string> OnGameOver;
 	public event Action OnPlayerLeave;
-	public event Action OnHumanCardSelected;
 
-	public void InitiateGame(List<IGambler> initialGamblers, int previousFoolIndex = -1)
+	public void InitiateGame(List<IGamblerController> initialGamblers, int previousFoolIndex = -1)
 	{
 		IsAttacking = false;
 		IsTransfer = false;
@@ -44,9 +43,6 @@ public class GameController
 		{
 			gambler.ClearHand();
 			gambler.IsAllowed = false;
-
-			gambler.HandlePlayerSelect -= OnHumanCardSelected;
-			gambler.HandlePlayerSelect += OnHumanCardSelected;
 		}
 
 		for (int dealtCards = 6 * gamblers.Count; dealtCards > 0; dealtCards--)
@@ -70,13 +66,13 @@ public class GameController
 		OnPlayersCountChanged?.Invoke(gamblers.Count);
 	}
 
-	public Fail PlayCards(List<Card> cards, GamblerScript gambler)
+	public Fail PlayCards(List<Card> cards, IGamblerController gambler)
 	{
 		if (IsAttacking) return PlayDefend(cards, gambler);
 		return PlayAttack(cards, gambler);
 	}
 
-	private Fail PlayAttack(List<Card> cards, GamblerScript gambler)
+	private Fail PlayAttack(List<Card> cards, IGamblerController gambler)
 	{
 		if (!cards.All(card => card.Price == cards[0].Price)) return Fail.Mismatch;
 
@@ -99,7 +95,7 @@ public class GameController
 		return Fail.None;
 	}
 
-	private Fail PlayDefend(List<Card> cards, GamblerScript gambler)
+	private Fail PlayDefend(List<Card> cards, IGamblerController gambler)
 	{
 		if (cards.Count > tableCards.Count) return Fail.TooMuch;
 		if (cards.Count < tableCards.Count && cards.Count > 1) return Fail.NotEnough;
@@ -127,6 +123,7 @@ public class GameController
 					.FirstOrDefault();
 			}
 
+			Debug.Log($"Attack: {attackCard.Suit} {attackCard.Price} | Trump: {TrumpCard.Suit} {TrumpCard.Price} | Remaining: {string.Join(", ", remainingCards.Select(c => $"{c.Suit} {c.Price}"))}");
 			if (defendCard.Equals(default(Card))) return Fail.Illegal;
 
 			remainingCards.Remove(defendCard);
@@ -156,7 +153,7 @@ public class GameController
 		return Fail.None;
 	}
 
-	private Fail TransferCards(Card card, GamblerScript gambler)
+	private Fail TransferCards(Card card, IGamblerController gambler)
 	{
 		if (card.Price != tableCards[0].Price)
 		{
@@ -179,7 +176,7 @@ public class GameController
 		return Fail.None;
 	}
 
-	public void TakeCards(GamblerScript gambler)
+	public void TakeCards(IGamblerController gambler)
 	{
 		var currentPlayer = gamblers[PlayerTurn];
 
@@ -230,7 +227,7 @@ public class GameController
 		OnDeckCountChanged?.Invoke(deck);
 	}
 
-	public void LeaveGame(IGambler player)
+	public void LeaveGame(IGamblerController player)
 	{
 		player.IsAllowed = false;
 
@@ -248,11 +245,9 @@ public class GameController
 
 		if (gamblers.Count == 1)
 		{
-			FoolPlayerIndex = gamblers[0].GetHashCode();
 			gamblers[0].IsAllowed = false;
 
-			gamblers[0].SetLightColor(new Color(0.8584906f, 0.125534f, 0.1592885f));
-			OnGameOver?.Invoke(FoolPlayerIndex, gamblers[0].Name);
+			OnGameOver?.Invoke(gamblers[0].Name);
 
 			gamblers.Clear();
 			return;

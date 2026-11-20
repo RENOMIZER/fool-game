@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class CameraScript : MonoBehaviour
+public class CameraController : MonoBehaviour
 {
 	static readonly float smoothSpeed = 10f;
 	static readonly Vector3 defaultRotation = new(36.512f, 0, 0);

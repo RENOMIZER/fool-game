@@ -1,12 +1,10 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
-public class SuitDecalController : MonoBehaviour
+public class DecalController : MonoBehaviour
 {
-	private int animationHash = Animator.StringToHash("Base Layer.Change");
+	private readonly int animationHash = Animator.StringToHash("Base Layer.Change");
 	private DecalProjector projector;
 	private Animator animator;
 
@@ -20,7 +18,7 @@ public class SuitDecalController : MonoBehaviour
 
 	public void Update()
 	{
-		transform.Rotate(0, 0, 5 * Time.deltaTime);
+		transform.Rotate(0, 0, 2 * Time.deltaTime);
 	}
 
 	public IEnumerator SetDecal(CardSuit suit)

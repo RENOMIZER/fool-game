@@ -2,37 +2,32 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-partial class GamblerScript
+partial class GamblerController
 {
-	private GameController _gameController;
-
-	public void InitController(GameController gameController)
-	{
-		_gameController = gameController;
-	}
+	private GameController gameController;
 
 	void BotBehaviour()
 	{
-		if (_gameController == null) return;
+		if (gameController == null) return;
 
-		if (_gameController.IsAttacking)
+		if (gameController.IsAttacking)
 		{
 			Debug.Log($"{name} is deffending");
 
 			bool unsuccessfulDef = false;
 
 			List<Card> remainingCards = new(_cards);
-			foreach (Card attackCard in _gameController.tableCards)
+			foreach (Card attackCard in gameController.tableCards)
 			{
 				Card defendCard = remainingCards
 					.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
 					.OrderBy(c => c.Price)
 					.FirstOrDefault();
 
-				if (defendCard.Equals(default(Card)) && attackCard.Suit != _gameController.TrumpCard.Suit)
+				if (defendCard.Equals(default(Card)) && attackCard.Suit != gameController.TrumpCard.Suit)
 				{
 					defendCard = remainingCards
-						.Where(c => c.Suit == _gameController.TrumpCard.Suit)
+						.Where(c => c.Suit == gameController.TrumpCard.Suit)
 						.OrderBy(c => c.Price)
 						.FirstOrDefault();
 				}
@@ -52,28 +47,28 @@ partial class GamblerScript
 				selectedCards.Clear();
 
 				Card transferCard = _cards
-					.Where(c => c.Price == _gameController.tableCards[0].Price)
+					.Where(c => c.Price == gameController.tableCards[0].Price)
 					.OrderBy(c => c.Price)
 					.FirstOrDefault();
 
 				if (transferCard.Equals(default(Card)))
 				{
-					_gameController.TakeCards(this);
+					gameController.TakeCards(this);
 				}
 				else
 				{
 					selectedCards.Add(transferCard);
-					_gameController.PlayCards(selectedCards, this);
+					gameController.PlayCards(selectedCards, this);
 				}
 			}
 			else
 			{
-				_gameController.PlayCards(selectedCards, this);
+				gameController.PlayCards(selectedCards, this);
 			}
 
 			selectedCards.Clear();
 
-			CheckForExit(_gameController);
+			CheckForExit(gameController);
 
 			return;
 		}
@@ -89,11 +84,11 @@ partial class GamblerScript
 		}
 
 		int randomIndex = Random.Range(0, cardsByPrice.Values.Count);
-		_gameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex), this);
+		gameController.PlayCards(cardsByPrice.Values.ElementAt(randomIndex), this);
 
 		selectedCards.Clear();
 
-		CheckForExit(_gameController);
+		CheckForExit(gameController);
 
 		return;
 	}
@@ -103,38 +98,33 @@ partial class GamblerScript
 
 	}
 
-	public void OnHumanCardClicked(Card card, bool isSelected)
+	public void OnHumanCardPlayed(Card card, bool isSelected)
 	{
-		if (_gameController == null) return;
+		if (gameController == null) return;
 
 		if (!isSelected)
 		{
 			selectedCards.Add(card);
 		}
 
-		Fail fail = _gameController.PlayCards(selectedCards, this);
+		Fail fail = gameController.PlayCards(selectedCards, this);
 
 		if (fail != Fail.None)
 		{
 			Debug.Log($"Card play failed: {fail}");
 
-			foreach (var cardObject in SpawnedCards.Values)
+			foreach (var cardObject in spawnedCards.Values)
 			{
-				cardObject.GetComponent<CardScript>().ResetCardState();
+				cardObject.GetComponent<CardController>().ResetCardState();
 			}
 		}
 		else
 		{
-			CheckForExit(_gameController);
+			CheckForExit(gameController);
 
 			IsAllowed = false;
 		}
 
 		selectedCards.Clear();
-	}
-
-	public void OnHumanCardSelected()
-	{
-		HandlePlayerSelect?.Invoke();
 	}
 }

@@ -1,44 +1,40 @@
 using UnityEngine;
 
-public partial class GamblerScript
+public partial class GamblerController
 {
+	private AudioController audioController;
+
 	void SpawnCard(Card card)
 	{
 		GameObject cardObject = Instantiate(cardPrefab, handPivot);
-		CardScript cardScript = cardObject.GetComponent<CardScript>();
+		CardController cardController = cardObject.GetComponent<CardController>();
 		Renderer cardRenderer = cardObject.GetComponentInChildren<Renderer>();
 
-		SpawnedCards.Add(card, cardObject);
-		SpawnedCards[card].name = $"{card.Price} of {card.Suit}s";
+		spawnedCards.Add(card, cardObject);
+		spawnedCards[card].name = $"{card.Price} of {card.Suit}s";
 
 		string path = $"Textures/Cards/{card.Price}_of_{card.Suit}s";
 		Texture texture = Resources.Load<Texture>(path);
 
-		if (cardRenderer != null && texture != null)
-		{
-			cardRenderer.materials[2].SetTexture("_BaseMap", texture);
-		}
+		if (texture != null) cardRenderer?.materials[2].SetTexture("_BaseMap", texture);
 
-		if (!IsBot) cardScript.playerScript = this;
-
-		cardScript.card = card;
-		cardScript.enabled = true;
+		cardController.Init(this, card, audioController);
 
 		RearrangeCards();
 	}
 
-	void FlushCards()
+	private void DestroyCards()
 	{
-		foreach (var cardObj in SpawnedCards.Values)
+		foreach (var cardObj in spawnedCards.Values)
 		{
 			if (cardObj != null) Destroy(cardObj);
 		}
-		SpawnedCards.Clear();
+		spawnedCards.Clear();
 	}
 
 	public void RearrangeCards()
 	{
-		int cardCount = SpawnedCards.Count;
+		int cardCount = spawnedCards.Count;
 		float handWidth = 0.25f;
 		float cardGap = cardCount > 1 ? handWidth / (cardCount - 1) : 0f;
 

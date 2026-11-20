@@ -4,33 +4,33 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using UnityEngine;
 
-public partial class GamblerScript : MonoBehaviour, IGambler
+public partial class GamblerController : MonoBehaviour, IGamblerController
 {
 	[NonSerialized] private readonly RangeObservableCollection<Card> _cards = new();
+	[SerializeField] private readonly Dictionary<Card, GameObject> spawnedCards = new();
+	private readonly List<Card> selectedCards = new();
 
 	public RangeObservableCollection<Card> Cards => _cards;
+	public Dictionary<Card, GameObject> SpawnedCards => spawnedCards;
+	public List<Card> SelectedCards => selectedCards;
 	public string Name => gameObject.name;
 
 	[field: SerializeField] public bool IsAllowed { get; set; } = false;
-	[field: SerializeField] public bool IsBot { get; set; } = false;
+	[field: SerializeField] public bool IsBot { get; private set; } = false;
+	[field: SerializeField] public GameObject GameObject { get; private set; }
 
+	[SerializeField] private Transform handPivot;
 	public GameObject cardPrefab;
-	public Transform handPivot;
 	public Light spotlight;
 
-	[SerializeField] private Dictionary<Card, GameObject> spawnedCards = new();
-	public List<Card> selectedCards = new();
-
-	public int InitialTurn { get; set; }
-	public Dictionary<Card, GameObject> SpawnedCards { get => spawnedCards; set => spawnedCards = value; }
-
-	public event Action HandlePlayerSelect;
+	public Transform HandPivot => handPivot;
 
 	delegate void UpdateBehavior();
 	UpdateBehavior _updateBehavior;
 
 	void Start()
 	{
+		GameObject = gameObject;
 		_updateBehavior = IsBot ? BotBehaviour : PlayerBehaviour;
 	}
 
@@ -43,6 +43,12 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 
 	void OnEnable() { _cards.CollectionChanged += OnHandChanged; }
 	void OnDisable() { _cards.CollectionChanged -= OnHandChanged; }
+
+	public void Init(GameController gameController, AudioController audioController)
+	{
+		this.gameController = gameController;
+		this.audioController = audioController;
+	}
 
 	void OnHandChanged(object sender, NotifyCollectionChangedEventArgs e)
 	{
@@ -57,7 +63,7 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 				break;
 
 			case NotifyCollectionChangedAction.Reset:
-				FlushCards();
+				DestroyCards();
 				break;
 		}
 	}
@@ -65,6 +71,7 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 	public void ClearHand()
 	{
 		_cards.Clear();
+		spawnedCards.Clear();
 	}
 
 	public void LightOff()
@@ -72,10 +79,17 @@ public partial class GamblerScript : MonoBehaviour, IGambler
 		spotlight.enabled = false;
 	}
 
-	public void SetLightColor(Color color)
+	public void LightOn()
+	{
+		spotlight.enabled = true;
+		spotlight.color = new Color(1f, 0.9451f, 0.8902f);
+		spotlight.intensity = 5;
+	}
+
+	public void SetLightColor(Color color, int intensity)
 	{
 		spotlight.color = color;
-		spotlight.intensity = 20;
+		spotlight.intensity = intensity;
 	}
 
 	public void CheckForExit(GameController gameController)

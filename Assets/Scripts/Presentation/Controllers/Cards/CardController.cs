@@ -1,27 +1,41 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
-public class CardScript : MonoBehaviour
+public class CardController : MonoBehaviour
 {
 	private static readonly int IsSelectedHash = Animator.StringToHash("isSelected");
-	public GamblerScript playerScript;
-	public Card card;
+	private static InputAction leftClick;
+	private static InputAction rightClick;
+	private MouseEventForwarder cardCollider;
 
-	bool isMouseOver = false;
-	bool isSelected = false;
-	Animator animator;
+	private IGamblerController playerScript;
+	private AudioController audioController;
+	private Card card;
 
-	static InputAction leftClick;
-	static InputAction rightClick;
+	private bool isMouseOver = false;
+	private bool isSelected = false;
+	private Animator animator;
 
-	void OnEnable()
+	void OnDisable()
 	{
-		if (playerScript == null || playerScript.IsBot) return;
+		if (playerScript.IsBot) return;
 
-		MouseEventForwarder cardCollider;
+		leftClick.performed -= OnLeftClick;
+		rightClick.performed -= OnRightClick;
+
+		cardCollider.MouseOver -= HandleChildMouseOver;
+		cardCollider.MouseExit -= HandleChildMouseExit;
+	}
+
+	public void Init(IGamblerController playerScript, Card card, AudioController audioController)
+	{
+		this.card = card;
+		this.playerScript = playerScript;
+		this.audioController = audioController;
+
+		if (playerScript.IsBot) return;
 
 		leftClick = InputSystem.actions.FindAction("Play");
 		rightClick = InputSystem.actions.FindAction("Select");
@@ -36,22 +50,10 @@ public class CardScript : MonoBehaviour
 
 		animator = GetComponentInChildren<Animator>();
 	}
-	void OnDisable()
-	{
-		if (playerScript == null || playerScript.IsBot) return;
-
-		leftClick.performed -= OnLeftClick;
-		rightClick.performed -= OnRightClick;
-
-		MouseEventForwarder cardCollider = GetComponentInChildren<MouseEventForwarder>();
-
-		cardCollider.MouseOver -= HandleChildMouseOver;
-		cardCollider.MouseExit -= HandleChildMouseExit;
-	}
 
 	public void ResetCardState()
 	{
-		if (isSelected && !isMouseOver && animator != null) animator.SetBool(IsSelectedHash, false);
+		if (isSelected && !isMouseOver) animator?.SetBool(IsSelectedHash, false);
 
 		isSelected = false;
 	}
@@ -60,32 +62,32 @@ public class CardScript : MonoBehaviour
 	{
 		isMouseOver = true;
 
-		if (animator != null && playerScript != null && playerScript.IsAllowed)
-			if (!isSelected) animator.SetBool(IsSelectedHash, true);
+		if (playerScript.IsAllowed)
+			if (!isSelected) animator?.SetBool(IsSelectedHash, true);
 	}
 
 	public void HandleChildMouseExit()
 	{
 		isMouseOver = false;
 
-		if (animator != null && playerScript != null && playerScript.IsAllowed)
-			if (!isSelected) animator.SetBool(IsSelectedHash, false);
+		if (playerScript.IsAllowed)
+			if (!isSelected) animator?.SetBool(IsSelectedHash, false);
 	}
 
 	void OnLeftClick(InputAction.CallbackContext context)
 	{
-		if (IsPointerOverUI() || playerScript == null) return;
+		if (IsPointerOverUI()) return;
 
 		if (!playerScript.IsAllowed || !isMouseOver) return;
 
-		playerScript.OnHumanCardClicked(card, isSelected);
+		playerScript.OnHumanCardPlayed(card, isSelected);
 	}
 
 	void OnRightClick(InputAction.CallbackContext context)
 	{
-		if (playerScript == null || !playerScript.IsAllowed || !isMouseOver) return;
+		if (!playerScript.IsAllowed || !isMouseOver) return;
 
-		playerScript.OnHumanCardSelected();
+		audioController.PlayCardSelect();
 
 		ToggleSelection();
 	}
@@ -95,12 +97,12 @@ public class CardScript : MonoBehaviour
 		if (!isSelected)
 		{
 			isSelected = true;
-			playerScript.selectedCards.Add(card);
+			playerScript.SelectedCards.Add(card);
 		}
 		else
 		{
 			isSelected = false;
-			playerScript.selectedCards.Remove(card);
+			playerScript.SelectedCards.Remove(card);
 		}
 	}
 

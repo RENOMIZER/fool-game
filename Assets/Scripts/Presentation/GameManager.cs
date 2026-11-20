@@ -1,29 +1,27 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using Unity.Collections.Tests.CoreCLR.TestJobs;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
 	private static WaitForSeconds _waitForSeconds1 = new(1);
-	[SerializeField] private List<GamblerScript> gamblerScripts;
+	[SerializeField] private List<GamblerController> gamblerScripts;
 	[SerializeField] private UIController uiController;
-	[SerializeField] private TableController tableView;
-	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private DebugUIController debugUIController;
+	[SerializeField] private GameOverUIController gameOverUIController;
+	[SerializeField] private TableController tableController;
+	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private Collider cardsCollider;
 	[SerializeField] private Light mainLight;
-	[SerializeField] private Light[] playersLight;
-	[SerializeField] private SuitDecalController suitDecal;
+	[SerializeField] private DecalController decalController;
 
-	[SerializeField] private AudioSource audioSource;
+	[SerializeField] private AudioController audioController;
 
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 
-	private GameController _gameController;
+	private GameController gameController;
 	private AudioClip[] lightOnAudio;
 	private AudioClip[] cardsAudio;
 	private AudioClip[] selectAudio;
@@ -42,12 +40,12 @@ public class GameManager : MonoBehaviour
 
 	private void Update()
 	{
-		if (_gameController == null || _gameController.gamblers.Count == 0) return;
+		if (gameController == null || gameController.gamblers.Count == 0) return;
 
-		int currentTurn = _gameController.PlayerTurn;
-		if (_gameController.gamblers.Count > currentTurn)
+		int currentTurn = gameController.PlayerTurn;
+		if (gameController.gamblers.Count > currentTurn)
 		{
-			var activeGambler = _gameController.gamblers[currentTurn];
+			var activeGambler = gameController.gamblers[currentTurn];
 			if (animationOrchestrator != null && !animationOrchestrator.isAnimationPlaying && !activeGambler.IsAllowed)
 			{
 				activeGambler.IsAllowed = true;
@@ -57,66 +55,64 @@ public class GameManager : MonoBehaviour
 
 	private void InitializeGame()
 	{
-		_gameController = new GameController();
+		gameController = new GameController();
 
-		uiController?.Init(_gameController);
+		uiController?.Init(gameController);
 
-		List<IGambler> igamblers = new();
+		List<IGamblerController> igamblers = new();
 		foreach (var gambler in gamblerScripts)
 		{
-			gambler.InitController(_gameController);
+			gambler.Init(gameController, audioController);
 			igamblers.Add(gambler);
 		}
-
-		// Debug.Log("Destroying spawned cards");
-		// foreach (var cardObj in spawnedCards.Values) Destroy(cardObj);
-		// spawnedCards.Clear();
 
 		if (debugUIController != null)
 		{
 			debugUIController.OnNewGameRequested -= InitializeGame;
 			debugUIController.OnNewGameRequested += InitializeGame;
+			debugUIController.OnGameOverRequested -= ShowGameOver;
+			debugUIController.OnGameOverRequested += ShowGameOver;
+			debugUIController.OnRestartRequested -= HandleRestartRequested;
+			debugUIController.OnRestartRequested += HandleRestartRequested;
 		}
 
-		_gameController.OnTrumpAssigned += HandleTrumpAssigned;
-		_gameController.OnTurnChanged += HandleTurnChanged;
-		_gameController.OnCardsMovedToTable += HandleCardsMovedToTable;
-		_gameController.OnCardsBeaten += HandleCardsBeaten;
-		_gameController.OnCardsTaken += HandleCardsTaken;
-		_gameController.OnDeckCountChanged += HandleDeckCountChanged;
-		_gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
-		_gameController.OnGameOver += HandleGameOver;
-		_gameController.OnPlayerLeave += HandlePlayerLeave;
-		_gameController.OnHumanCardSelected += HandlePlayerSelect;
+		gameController.OnTrumpAssigned += HandleTrumpAssigned;
+		gameController.OnTurnChanged += HandleTurnChanged;
+		gameController.OnCardsMovedToTable += HandleCardsMovedToTable;
+		gameController.OnCardsBeaten += HandleCardsBeaten;
+		gameController.OnCardsTaken += HandleCardsTaken;
+		gameController.OnDeckCountChanged += HandleDeckCountChanged;
+		gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
+		gameController.OnGameOver += HandleGameOver;
+		gameController.OnPlayerLeave += HandlePlayerLeave;
 
 		LightsOff(true);
 
-		suitDecal.ClearDecal();
+		decalController.ClearDecal();
 
 		animationOrchestrator.StopAllAnimations();
-		tableView.PlayStateImmediate("Base Layer.StayDown");
+		tableController.PlayStateImmediate("Base Layer.StayDown");
 
 		animationOrchestrator.Enqueue(LightsOnAndWait);
-		animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.SlideUp"));
-		animationOrchestrator.Enqueue(() => tableView.PlayStateAndWait("Base Layer.StayUp"));
+		animationOrchestrator.Enqueue(() => tableController.PlayStateAndWait("Base Layer.SlideUp"));
+		animationOrchestrator.Enqueue(() => tableController.PlayStateAndWait("Base Layer.StayUp"));
 
-		_gameController.InitiateGame(igamblers);
+		gameController.InitiateGame(igamblers);
 	}
 
 	private void OnDestroy()
 	{
-		if (_gameController != null)
+		if (gameController != null)
 		{
-			_gameController.OnTrumpAssigned -= HandleTrumpAssigned;
-			_gameController.OnTurnChanged -= HandleTurnChanged;
-			_gameController.OnCardsMovedToTable -= HandleCardsMovedToTable;
-			_gameController.OnCardsBeaten -= HandleCardsBeaten;
-			_gameController.OnCardsTaken -= HandleCardsTaken;
-			_gameController.OnDeckCountChanged -= HandleDeckCountChanged;
-			_gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
-			_gameController.OnGameOver -= HandleGameOver;
-			_gameController.OnPlayerLeave -= HandlePlayerLeave;
-			_gameController.OnHumanCardSelected -= HandlePlayerSelect;
+			gameController.OnTrumpAssigned -= HandleTrumpAssigned;
+			gameController.OnTurnChanged -= HandleTurnChanged;
+			gameController.OnCardsMovedToTable -= HandleCardsMovedToTable;
+			gameController.OnCardsBeaten -= HandleCardsBeaten;
+			gameController.OnCardsTaken -= HandleCardsTaken;
+			gameController.OnDeckCountChanged -= HandleDeckCountChanged;
+			gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
+			gameController.OnGameOver -= HandleGameOver;
+			gameController.OnPlayerLeave -= HandlePlayerLeave;
 		}
 	}
 
@@ -124,7 +120,7 @@ public class GameManager : MonoBehaviour
 	{
 		Debug.Log($"Assigned {trumpCard.Price} of {trumpCard.Suit}s as trump card");
 
-		animationOrchestrator.Enqueue(() => suitDecal.SetDecal(trumpCard.Suit));
+		animationOrchestrator.Enqueue(() => decalController.SetDecal(trumpCard.Suit));
 
 		debugUIController?.UpdateTrump($"{trumpCard.Price} of {trumpCard.Suit}s");
 	}
@@ -133,48 +129,42 @@ public class GameManager : MonoBehaviour
 	{
 		Debug.Log($"Player {playerName} ({turnIndex}) turn");
 
-		if (debugUIController != null)
-			debugUIController.UpdateTurn(playerName, turnIndex);
+		debugUIController?.UpdateTurn(playerName, turnIndex);
 	}
 
 	private void HandleDeckCountChanged(List<Card> deck)
 	{
-		if (debugUIController != null)
-			debugUIController.UpdateDeck(deck);
+		debugUIController?.UpdateDeck(deck);
 	}
 
 	private void HandlePlayersCountChanged(int count)
 	{
 		Debug.Log($"{count} player's left");
 
-		if (debugUIController != null)
-			debugUIController.UpdateLeft(count);
+		debugUIController?.UpdateLeft(count);
 	}
 
 	private void HandlePlayerLeave()
 	{
-		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		audioController.PlayLightOn();
 	}
 
-	private void HandlePlayerSelect()
-	{
-		audioSource.PlayOneShot(selectAudio[UnityEngine.Random.Range(0, 2)]);
-	}
-
-	private void HandleGameOver(int foolIndex, string name)
+	private void HandleGameOver(string name)
 	{
 		debugUIController?.UpdateLeft(0);
 
-		Debug.Log($"Game Over! Fool index: {foolIndex} ({name})");
+		Debug.Log($"Game Over! Fool: {name}");
 
-		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		audioController.PlayLightOn();
 
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kpv in spawnedCards)
 		{
+			Debug.Log(kpv.Value);
 			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>(), 5));
 		}
-
 		animationOrchestrator.EnqueueParallel(actionQueue);
 
 		animationOrchestrator.Enqueue(() =>
@@ -183,21 +173,24 @@ public class GameManager : MonoBehaviour
 			spawnedCards.Clear();
 		});
 
+		int foolIndex = gamblerScripts.FindIndex(g => g.Name == name);
+		IGamblerController fool = gamblerScripts[foolIndex];
+
 		if (name != "Player")
 		{
-			animationOrchestrator.Enqueue(() => StartNewGame(name));
+			animationOrchestrator.Enqueue(() => StartNewGame(fool, foolIndex));
 			return;
 		}
 
 		ShowGameOver();
 	}
 
-	private void HandleCardsMovedToTable(List<Card> cards, GamblerScript gambler)
+	private void HandleCardsMovedToTable(List<Card> cards, IGamblerController gambler)
 	{
 		debugUIController.AddAttack(cards);
 
 		List<Func<IEnumerator>> actionQueue = new();
-		Vector3 randomPoint = ColliderUtility.GetRandomClosestFlatPoint(cardsCollider, gambler.gameObject);
+		Vector3 randomPoint = ColliderUtility.GetRandomClosestFlatPoint(cardsCollider, gambler.GameObject);
 
 		int idx = 0;
 		foreach (var gamblerScript in gamblerScripts)
@@ -214,7 +207,7 @@ public class GameManager : MonoBehaviour
 
 					actionQueue.Add(() => MoveCardAndWait(
 						cardObj.GetComponent<CardMovement>(),
-						targetRotation: gambler.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
+						targetRotation: gambler.GameObject.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
 						targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
 						));
 
@@ -252,7 +245,7 @@ public class GameManager : MonoBehaviour
 		});
 	}
 
-	private void HandleCardsTaken(List<Card> cards, GamblerScript gambler)
+	private void HandleCardsTaken(List<Card> cards, IGamblerController gambler)
 	{
 		Debug.Log("Taking cards");
 
@@ -264,8 +257,8 @@ public class GameManager : MonoBehaviour
 			GameObject cardObj = kvp.Value;
 			actionQueue.Add(() => MoveCardAndWait(
 				cardObj.GetComponent<CardMovement>(),
-				targetRotation: gambler.handPivot.rotation,
-				targetPosition: gambler.handPivot.position
+				targetRotation: gambler.HandPivot.rotation,
+				targetPosition: gambler.HandPivot.position
 				));
 		}
 
@@ -281,9 +274,15 @@ public class GameManager : MonoBehaviour
 		});
 	}
 
+	private void HandleRestartRequested()
+	{
+		SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+	}
+
 	private IEnumerator MoveCardAndWait(CardMovement card, Vector3? targetPosition = null, Quaternion? targetRotation = null)
 	{
-		audioSource.PlayOneShot(cardsAudio[UnityEngine.Random.Range(0, 7)]);
+		// audioSource.PlayOneShot(cardsAudio[UnityEngine.Random.Range(0, 7)]);
+		audioController.PlayCardMove();
 
 		card.MoveWorld(position: targetPosition, rotation: targetRotation);
 
@@ -301,50 +300,50 @@ public class GameManager : MonoBehaviour
 	{
 		mainLight.enabled = false;
 
-		audioSource.Stop();
+		// audioSource.Stop();
+		audioController.StopAllAudio();
 
-		if (!muted) audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+		// if (!muted) audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+		if (!muted) audioController.PlayMultipleLightsOn();
 
-		foreach (Light light in playersLight)
-		{
-			light.enabled = false;
-			light.color = new Color(1f, 0.9451f, 0.8902f);
-			light.intensity = 5;
-		}
+		foreach (IGamblerController gambler in gamblerScripts) gambler.LightOff();
 	}
 
 	private IEnumerator LightsOnAndWait()
 	{
 		mainLight.enabled = true;
 
-		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		audioController.PlayLightOn();
 
-		audioSource.clip = Resources.Load<AudioClip>("Sfx/LightHum");
-		audioSource.loop = true;
-		audioSource.volume = 0.1f;
-		audioSource.Play();
+		// audioSource.clip = Resources.Load<AudioClip>("Sfx/LightHum");
+		// audioSource.loop = true;
+		// audioSource.volume = 0.1f;
+		// audioSource.Play();
+		audioController.SetLightHumVolume(0.1f);
+		audioController.StartLightHum();
 
 		yield return _waitForSeconds1;
 
-		foreach (Light light in playersLight) light.enabled = true;
-		audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+		foreach (IGamblerController gambler in gamblerScripts) gambler.LightOn();
+		// audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
+		audioController.PlayMultipleLightsOn();
 
-		audioSource.volume = 0.25f;
+		// audioSource.volume = 0.25f;
+		audioController.SetLightHumVolume(0.25f);
 
 		yield return _waitForSeconds1;
 	}
 
-	private IEnumerator StartNewGame(string name)
+	private IEnumerator StartNewGame(IGamblerController fool, int foolIndex)
 	{
 		yield return _waitForSeconds1;
 
 		LightsOff(false);
 
-		int foolIndex = gamblerScripts.FindIndex(g => g.Name == name);
-
-		Destroy(gamblerScripts[foolIndex].gameObject);
-
 		gamblerScripts.RemoveAt(foolIndex);
+
+		Destroy(fool.GameObject);
 
 		yield return _waitForSeconds1;
 
@@ -354,19 +353,25 @@ public class GameManager : MonoBehaviour
 			yield break;
 		}
 
-		playersLight[0].enabled = true;
-		audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		gamblerScripts[0].LightOn();
+		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
+		audioController.PlayLightOn();
 
 		ShowGameEnd();
 	}
 
 	private void ShowGameOver()
 	{
+		Debug.Log("Game over! You are the fool");
 
+		animationOrchestrator.Enqueue(() => gameOverUIController.FadeInTint());
+		animationOrchestrator.Enqueue(() => gameOverUIController.ShowGameOverBackdrop(0.2f));
+		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("GameOver"));
 	}
 
 	private void ShowGameEnd()
 	{
+
 		Debug.Log("Game over! No oppenents left");
 	}
 }

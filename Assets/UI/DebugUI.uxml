@@ -1,7 +1,9 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <ui:GroupBox name="leftDebug" style="position: absolute; width: 262px; right: auto; left: 0; bottom: auto; top: auto;">
         <ui:GroupBox name="buttons">
+            <ui:Button text="Restart" name="restart" style="-unity-font-definition: resource(&quot;Fonts/NotoSerif&quot;);"/>
             <ui:Button text="New Game" enabled="true" enable-rich-text="false" parse-escape-sequences="false" emoji-fallback-support="false" name="newGame" style="height: auto; width: auto; position: relative; top: auto; left: auto; font-size: 14px; -unity-font-definition: resource(&quot;Fonts/NotoSerif&quot;);"/>
+            <ui:Button text="Game Over" name="gameOver" style="-unity-font-definition: resource(&quot;Fonts/NotoSerif&quot;);"/>
         </ui:GroupBox>
         <ui:GroupBox name="Info" style="position: relative; top: auto; left: auto; flex-direction: row;">
             <ui:GroupBox name="InfoCol" style="height: auto; position: relative; width: auto; top: auto; left: auto;">

@@ -9,6 +9,8 @@ public class DebugUIController : MonoBehaviour
 	[SerializeField] private StyleFont debugFont;
 
 	public event Action OnNewGameRequested;
+	public event Action OnGameOverRequested;
+	public event Action OnRestartRequested;
 
 	private Label turnValLabel;
 	private Label trumpValLabel;
@@ -18,6 +20,8 @@ public class DebugUIController : MonoBehaviour
 	private GroupBox attackBox;
 	private GroupBox playerBox;
 	private Button newGameButton;
+	private Button gameOverButton;
+	private Button restartButton;
 
 	private int lastCount = 0;
 
@@ -35,6 +39,8 @@ public class DebugUIController : MonoBehaviour
 		lastValLabel = root.Q<Label>("lastVal");
 		leftValLabel = root.Q<Label>("leftVal");
 		newGameButton = root.Q<Button>("newGame");
+		gameOverButton = root.Q<Button>("gameOver");
+		restartButton = root.Q<Button>("restart");
 		deckBox = root.Q<GroupBox>("deckBox");
 		attackBox = root.Q<GroupBox>("attackBox");
 		playerBox = root.Q<GroupBox>("playerBox");
@@ -44,12 +50,36 @@ public class DebugUIController : MonoBehaviour
 			newGameButton.clicked -= OnNewGameClicked;
 			newGameButton.clicked += OnNewGameClicked;
 		}
+
+		if (gameOverButton != null)
+		{
+			gameOverButton.clicked -= OnGameOverClicked;
+			gameOverButton.clicked += OnGameOverClicked;
+		}
+
+		if (restartButton != null)
+		{
+			restartButton.clicked -= OnRestartClicked;
+			restartButton.clicked += OnRestartClicked;
+		}
 	}
 
 	public void OnNewGameClicked()
 	{
 		OnNewGameRequested.Invoke();
 		Debug.Log("New game requested from UI");
+	}
+
+	public void OnGameOverClicked()
+	{
+		OnGameOverRequested.Invoke();
+		Debug.Log("Game over requested from UI");
+	}
+
+	public void OnRestartClicked()
+	{
+		OnRestartRequested.Invoke();
+		Debug.Log("Scene restart requested from UI");
 	}
 
 	public void UpdateLeft(int left)
