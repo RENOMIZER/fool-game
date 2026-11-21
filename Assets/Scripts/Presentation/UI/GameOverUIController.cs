@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,9 +7,11 @@ public class GameOverUIController : MonoBehaviour
 {
 	public bool IsReady { get; private set; }
 
-	private VisualElement tint;
-	private VisualElement backdrop;
+	public event Action OnRestartRequested;
+	public event Action OnExitRequested;
+
 	private VisualElement buttonsContainer;
+	private VisualElement tint;
 	private Label label;
 	private Button restart;
 	private Button exit;
@@ -22,77 +25,39 @@ public class GameOverUIController : MonoBehaviour
 	{
 		if (root == null) return;
 
-		tint = root.Q<VisualElement>("tint");
-		backdrop = root.Q<VisualElement>("backdrop");
 		buttonsContainer = root.Q<VisualElement>("buttons");
+		tint = root.Q<VisualElement>("tint");
 		label = root.Q<Label>("label");
 		restart = root.Q<Button>("restart");
 		exit = root.Q<Button>("exit");
 
-		IsReady = tint != null && backdrop != null && buttonsContainer != null && label != null;
-	}
-
-	public IEnumerator FadeInTint(float duration = 0.5f, float pause = 1f)
-	{
-		backdrop.style.visibility = Visibility.Hidden;
-		tint.style.visibility = Visibility.Visible;
-		tint.style.opacity = 0f;
-
-		float elapsed = 0f;
-		const float targetOpacity = 0.45f;
-
-		while (elapsed < duration)
+		if (restart != null)
 		{
-			elapsed += Time.deltaTime;
-			tint.style.opacity = Mathf.Lerp(0f, targetOpacity, elapsed / duration);
-			yield return null;
+			restart.clicked -= OnRestartRequested;
+			restart.clicked += OnRestartRequested;
 		}
 
-		tint.style.opacity = targetOpacity;
+		if (exit != null)
+		{
+			exit.clicked -= OnExitRequested;
+			exit.clicked += OnExitRequested;
+		}
 
-		yield return new WaitForSeconds(pause);
-	}
-
-	public IEnumerator ShowGameOverBackdrop(float pause)
-	{
-		tint.style.visibility = Visibility.Hidden;
-		backdrop.style.visibility = Visibility.Visible;
-		backdrop.style.opacity = 1f;
-
-		yield return new WaitForSeconds(pause);
+		IsReady = true;
 	}
 
 	public IEnumerator FadeInLabel(float duration = 0.5f)
 	{
-		label.style.opacity = 0f;
-
-		float elapsed = 0f;
-		const float targetOpacity = 1f;
-
-		while (elapsed < duration)
-		{
-			elapsed += Time.deltaTime;
-			label.style.opacity = Mathf.Lerp(0f, targetOpacity, elapsed / duration);
-			yield return null;
-		}
-
-		label.style.opacity = targetOpacity;
+		return UIAnimationUtility.FadeInElement(label, duration);
 	}
 
 	public IEnumerator FadeInButtons(float duration = 0.5f)
 	{
-		buttonsContainer.style.opacity = 0f;
+		return UIAnimationUtility.FadeInElement(buttonsContainer, duration);
+	}
 
-		float elapsed = 0f;
-		const float targetOpacity = 1f;
-
-		while (elapsed < duration)
-		{
-			elapsed += Time.deltaTime;
-			buttonsContainer.style.opacity = Mathf.Lerp(0f, targetOpacity, elapsed / duration);
-			yield return null;
-		}
-
-		buttonsContainer.style.opacity = targetOpacity;
+	public IEnumerator FadeInTint(float duration = 0.5f, float afterDelay = 1f)
+	{
+		return UIAnimationUtility.FadeInElement(tint, duration, afterDelay: afterDelay);
 	}
 }

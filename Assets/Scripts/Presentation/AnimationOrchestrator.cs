@@ -111,16 +111,8 @@ public class AnimationOrchestrator : MonoBehaviour
 		isAnimationPlaying = false;
 	}
 
-	public void WaitUntil(Func<bool> condition)
+	public IEnumerator Wait()
 	{
-		Enqueue(() => StallQueue(condition));
-	}
-
-	private IEnumerator StallQueue(Func<bool> condition)
-	{
-		while (!condition.Invoke())
-		{
-			yield return null;
-		}
+		yield return new WaitForSecondsRealtime(1f);
 	}
 }

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -5,9 +6,10 @@ using UnityEngine.UIElements;
 public class UIController : MonoBehaviour
 {
 	[SerializeField] private GamblerController humanPlayer;
-	private GameController _gameController;
+	private GameController gameController;
 
 	private Button takeButton;
+	private VisualElement tint;
 
 	void Awake()
 	{
@@ -16,7 +18,7 @@ public class UIController : MonoBehaviour
 
 	public void Init(GameController gameController)
 	{
-		_gameController = gameController;
+		this.gameController = gameController;
 	}
 
 	public void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
@@ -24,6 +26,7 @@ public class UIController : MonoBehaviour
 		if (root == null) return;
 
 		takeButton = root.Q<Button>("take");
+		tint = root.Q<VisualElement>("tint");
 
 		if (takeButton != null)
 		{
@@ -34,8 +37,13 @@ public class UIController : MonoBehaviour
 
 	private void OnTakeClicked()
 	{
-		if (!humanPlayer.IsAllowed || !_gameController.IsAttacking) return;
+		if (!humanPlayer.IsAllowed || !gameController.IsAttacking) return;
 
-		_gameController.TakeCards(humanPlayer);
+		gameController.TakeCards(humanPlayer);
+	}
+
+	public IEnumerator FadeInTint(float duration = 0.5f, float targetOpacity = 1f)
+	{
+		return UIAnimationUtility.FadeInElement(tint, duration, targetOpacity);
 	}
 }

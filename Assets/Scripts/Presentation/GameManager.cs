@@ -86,14 +86,13 @@ public class GameManager : MonoBehaviour
 		gameController.OnGameOver += HandleGameOver;
 		gameController.OnPlayerLeave += HandlePlayerLeave;
 
-		LightsOff(true);
-
+		LightsOff(muted: true);
 		decalController.ClearDecal();
 
 		animationOrchestrator.StopAllAnimations();
 		tableController.PlayStateImmediate("Base Layer.StayDown");
 
-		animationOrchestrator.Enqueue(LightsOnAndWait);
+		animationOrchestrator.Enqueue(() => LightsOnAndWait());
 		animationOrchestrator.Enqueue(() => tableController.PlayStateAndWait("Base Layer.SlideUp"));
 		animationOrchestrator.Enqueue(() => tableController.PlayStateAndWait("Base Layer.StayUp"));
 
@@ -146,7 +145,6 @@ public class GameManager : MonoBehaviour
 
 	private void HandlePlayerLeave()
 	{
-		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 		audioController.PlayLightOn();
 	}
 
@@ -156,7 +154,6 @@ public class GameManager : MonoBehaviour
 
 		Debug.Log($"Game Over! Fool: {name}");
 
-		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 		audioController.PlayLightOn();
 
 		List<Func<IEnumerator>> actionQueue = new();
@@ -281,7 +278,6 @@ public class GameManager : MonoBehaviour
 
 	private IEnumerator MoveCardAndWait(CardMovement card, Vector3? targetPosition = null, Quaternion? targetRotation = null)
 	{
-		// audioSource.PlayOneShot(cardsAudio[UnityEngine.Random.Range(0, 7)]);
 		audioController.PlayCardMove();
 
 		card.MoveWorld(position: targetPosition, rotation: targetRotation);
@@ -300,10 +296,8 @@ public class GameManager : MonoBehaviour
 	{
 		mainLight.enabled = false;
 
-		// audioSource.Stop();
 		audioController.StopAllAudio();
 
-		// if (!muted) audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
 		if (!muted) audioController.PlayMultipleLightsOn();
 
 		foreach (IGamblerController gambler in gamblerScripts) gambler.LightOff();
@@ -313,23 +307,16 @@ public class GameManager : MonoBehaviour
 	{
 		mainLight.enabled = true;
 
-		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 		audioController.PlayLightOn();
 
-		// audioSource.clip = Resources.Load<AudioClip>("Sfx/LightHum");
-		// audioSource.loop = true;
-		// audioSource.volume = 0.1f;
-		// audioSource.Play();
 		audioController.SetLightHumVolume(0.1f);
 		audioController.StartLightHum();
 
 		yield return _waitForSeconds1;
 
 		foreach (IGamblerController gambler in gamblerScripts) gambler.LightOn();
-		// audioSource.PlayOneShot(Resources.Load<AudioClip>("Sfx/MultipleLightsOn"));
 		audioController.PlayMultipleLightsOn();
 
-		// audioSource.volume = 0.25f;
 		audioController.SetLightHumVolume(0.25f);
 
 		yield return _waitForSeconds1;
@@ -354,7 +341,6 @@ public class GameManager : MonoBehaviour
 		}
 
 		gamblerScripts[0].LightOn();
-		// audioSource.PlayOneShot(lightOnAudio[UnityEngine.Random.Range(0, 3)]);
 		audioController.PlayLightOn();
 
 		ShowGameEnd();
@@ -364,8 +350,7 @@ public class GameManager : MonoBehaviour
 	{
 		Debug.Log("Game over! You are the fool");
 
-		animationOrchestrator.Enqueue(() => gameOverUIController.FadeInTint());
-		animationOrchestrator.Enqueue(() => gameOverUIController.ShowGameOverBackdrop(0.2f));
+		animationOrchestrator.Enqueue(() => uiController.FadeInTint(targetOpacity: 0.45f));
 		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("GameOver"));
 	}
 
