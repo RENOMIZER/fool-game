@@ -74,7 +74,8 @@ public class GameController
 
 	private Fail PlayAttack(List<Card> cards, IGamblerController gambler)
 	{
-		if (!cards.All(card => card.Price == cards[0].Price)) return Fail.Mismatch;
+		Fail legalCheck = GameRules.CheckAttackLegal(cards);
+		if (legalCheck != Fail.None) return legalCheck;
 
 		var currentPlayer = gamblers[PlayerTurn];
 
@@ -97,37 +98,14 @@ public class GameController
 
 	private Fail PlayDefend(List<Card> cards, IGamblerController gambler)
 	{
-		if (cards.Count > tableCards.Count) return Fail.TooMuch;
-		if (cards.Count < tableCards.Count && cards.Count > 1) return Fail.NotEnough;
-
 		if (cards.Count == 1)
 		{
 			Fail fail = TransferCards(cards[0], gambler);
 			if (fail != Fail.Skip) return fail;
 		}
 
-		List<Card> remainingCards = new(cards);
-		foreach (Card attackCard in tableCards)
-		{
-			Card defendCard = remainingCards
-				.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
-				.OrderBy(c => c.Price)
-				.FirstOrDefault();
-
-			if (defendCard.Equals(default(Card)) && attackCard.Suit != TrumpCard.Suit)
-			{
-				Debug.Log($"{gambler.Name} playing trump card");
-				defendCard = remainingCards
-					.Where(c => c.Suit == TrumpCard.Suit)
-					.OrderBy(c => c.Price)
-					.FirstOrDefault();
-			}
-
-			Debug.Log($"Attack: {attackCard.Suit} {attackCard.Price} | Trump: {TrumpCard.Suit} {TrumpCard.Price} | Remaining: {string.Join(", ", remainingCards.Select(c => $"{c.Suit} {c.Price}"))}");
-			if (defendCard.Equals(default(Card))) return Fail.Illegal;
-
-			remainingCards.Remove(defendCard);
-		}
+		Fail legalCheck = GameRules.CheckDefendLegal(cards, tableCards, TrumpCard);
+		if (legalCheck != Fail.None) return legalCheck;
 
 		Debug.Log($"Beat {tableCards.Count} cards");
 
@@ -155,11 +133,8 @@ public class GameController
 
 	private Fail TransferCards(Card card, IGamblerController gambler)
 	{
-		if (card.Price != tableCards[0].Price)
-		{
-			if (tableCards.Count > 1) return Fail.Illegal;
-			return Fail.Skip;
-		}
+		Fail legalCheck = GameRules.CheckTransferLegal(card, tableCards);
+		if (legalCheck != Fail.None) return legalCheck;
 
 		OnCardsMovedToTable?.Invoke(new List<Card> { card }, gambler);
 
