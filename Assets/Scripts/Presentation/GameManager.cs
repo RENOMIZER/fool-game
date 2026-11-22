@@ -156,19 +156,7 @@ public class GameManager : MonoBehaviour
 
 		audioController.PlayLightOn();
 
-		List<Func<IEnumerator>> actionQueue = new();
-		foreach (var kpv in spawnedCards)
-		{
-			Debug.Log(kpv.Value);
-			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>(), 5));
-		}
-		animationOrchestrator.EnqueueParallel(actionQueue);
-
-		animationOrchestrator.Enqueue(() =>
-		{
-			foreach (var kpv in spawnedCards) Destroy(kpv.Value);
-			spawnedCards.Clear();
-		});
+		BurnSpawnedCards(duration: 5f);
 
 		int foolIndex = gamblerScripts.FindIndex(g => g.Name == name);
 		IGamblerController fool = gamblerScripts[foolIndex];
@@ -218,28 +206,9 @@ public class GameManager : MonoBehaviour
 
 	private void HandleCardsBeaten(List<Card> cards)
 	{
-		Debug.Log("Beating cards");
-
 		debugUIController.ClearAttack();
 
-		List<Func<IEnumerator>> actionQueue = new();
-		foreach (var kpv in spawnedCards)
-		{
-			actionQueue.Add(() => BurnCardAndWait(kpv.Value.GetComponent<CardAppearance>()));
-		}
-
-		Debug.Log("Burning spawned cards");
-		animationOrchestrator.EnqueueParallel(actionQueue);
-
-		animationOrchestrator.Enqueue(() =>
-		{
-			foreach (var kpv in spawnedCards)
-			{
-				Destroy(kpv.Value);
-			}
-
-			spawnedCards.Clear();
-		});
+		BurnSpawnedCards(duration: 1f);
 	}
 
 	private void HandleCardsTaken(List<Card> cards, IGamblerController gambler)
@@ -263,10 +232,7 @@ public class GameManager : MonoBehaviour
 
 		animationOrchestrator.Enqueue(() =>
 		{
-			foreach (var cardObj in spawnedCards.Values)
-			{
-				if (cardObj != null) Destroy(cardObj);
-			}
+			foreach (var kpv in spawnedCards) Destroy(kpv.Value);
 			spawnedCards.Clear();
 		});
 	}
@@ -285,11 +251,39 @@ public class GameManager : MonoBehaviour
 		yield return new WaitUntil(() => !card.IsMoving);
 	}
 
-	private IEnumerator BurnCardAndWait(CardAppearance card, float duration = 1)
+	private IEnumerator BurnCardAndWait(GameObject card, float duration = 1)
 	{
-		card.Burn(duration);
+		CardAppearance cardAppearance = null;
 
-		yield return new WaitUntil(() => !card.IsBurning);
+		if (card != null)
+		{
+			cardAppearance = card.GetComponent<CardAppearance>();
+		}
+
+		if (cardAppearance != null)
+		{
+			cardAppearance.Burn(duration);
+			yield return new WaitUntil(() => !cardAppearance.IsBurning);
+		}
+	}
+
+	private void BurnSpawnedCards(float duration = 1)
+	{
+		List<Func<IEnumerator>> actionQueue = new();
+		foreach (var kpv in spawnedCards)
+		{
+			actionQueue.Add(() => BurnCardAndWait(kpv.Value, duration));
+		}
+		animationOrchestrator.EnqueueParallel(actionQueue);
+
+		animationOrchestrator.Enqueue(() =>
+		{
+			if (spawnedCards.Count != 0)
+			{
+				foreach (var kpv in spawnedCards) Destroy(kpv.Value);
+				spawnedCards.Clear();
+			}
+		});
 	}
 
 	private void LightsOff(bool muted)
