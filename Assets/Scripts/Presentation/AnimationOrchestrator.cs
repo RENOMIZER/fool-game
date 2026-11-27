@@ -18,19 +18,17 @@ public class AnimationOrchestrator : MonoBehaviour
 	{
 		queue.Enqueue(action);
 
-		if (!isAnimationPlaying)
-			processCoroutine = StartCoroutine(ProcessQueue());
+		if (!isAnimationPlaying) processCoroutine = StartCoroutine(ProcessQueue());
 	}
 
 	public void Enqueue(Action action)
 	{
-		queue.Enqueue(() => WrapAndEnqueue(action));
+		queue.Enqueue(() => Wrap(action));
 
-		if (!isAnimationPlaying)
-			processCoroutine = StartCoroutine(ProcessQueue());
+		if (!isAnimationPlaying) processCoroutine = StartCoroutine(ProcessQueue());
 	}
 
-	private IEnumerator WrapAndEnqueue(Action action)
+	public IEnumerator Wrap(Action action)
 	{
 		action.Invoke();
 		yield break;
@@ -89,7 +87,6 @@ public class AnimationOrchestrator : MonoBehaviour
 
 	public void StopAllAnimations()
 	{
-		// Stop every tracked animation coroutine.
 		foreach (Coroutine coroutine in activeCoroutines)
 		{
 			if (coroutine != null)
@@ -98,21 +95,19 @@ public class AnimationOrchestrator : MonoBehaviour
 
 		activeCoroutines.Clear();
 
-		// Stop the queue processor.
 		if (processCoroutine != null)
 		{
 			StopCoroutine(processCoroutine);
 			processCoroutine = null;
 		}
 
-		// Discard pending animations.
 		queue.Clear();
 
 		isAnimationPlaying = false;
 	}
 
-	public IEnumerator Wait()
+	public IEnumerator Wait(float duration)
 	{
-		yield return new WaitForSecondsRealtime(1f);
+		yield return new WaitForSecondsRealtime(duration);
 	}
 }

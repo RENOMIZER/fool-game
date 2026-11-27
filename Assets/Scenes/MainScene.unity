@@ -918,7 +918,6 @@ MonoBehaviour:
   - {fileID: 182055761}
   uiController: {fileID: 1377506988}
   debugUIController: {fileID: 1438879434}
-  gameOverUIController: {fileID: 0}
   tableController: {fileID: 157507057}
   animationOrchestrator: {fileID: 1104751780}
   cardsCollider: {fileID: 1056900703}
@@ -1759,7 +1758,81 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d35997162d62eb80a9052148eedd716, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIController
+  aberrationCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  tintCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 1.6290727
+      outSlope: 1.6290727
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.47500002
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  fovCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0.015792614
+      outSlope: 0.015792614
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.39560917
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 3.218487
+      outSlope: 3.218487
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.28333336
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   humanPlayer: {fileID: 372847797}
+  volume: {fileID: 1906052703}
+  camera: {fileID: 1052663298}
 --- !u!1 &1438879431
 GameObject:
   m_ObjectHideFlags: 0
@@ -1777,7 +1850,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!1931382934 &1438879432
 PanelRenderer:
   m_ObjectHideFlags: 0

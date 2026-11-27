@@ -10,7 +10,6 @@ public class GameManager : MonoBehaviour
 	[SerializeField] private List<GamblerController> gamblerScripts;
 	[SerializeField] private UIController uiController;
 	[SerializeField] private DebugUIController debugUIController;
-	[SerializeField] private GameOverUIController gameOverUIController;
 	[SerializeField] private TableController tableController;
 	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private Collider cardsCollider;
@@ -22,16 +21,6 @@ public class GameManager : MonoBehaviour
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 
 	private GameController gameController;
-	private AudioClip[] lightOnAudio;
-	private AudioClip[] cardsAudio;
-	private AudioClip[] selectAudio;
-
-	private void Awake()
-	{
-		lightOnAudio = Resources.LoadAll<AudioClip>("Sfx/LightOn");
-		cardsAudio = Resources.LoadAll<AudioClip>("Sfx/Cards");
-		selectAudio = Resources.LoadAll<AudioClip>("Sfx/Select");
-	}
 
 	private void Start()
 	{
@@ -160,6 +149,8 @@ public class GameManager : MonoBehaviour
 
 		int foolIndex = gamblerScripts.FindIndex(g => g.Name == name);
 		IGamblerController fool = gamblerScripts[foolIndex];
+
+		fool.SetLightColor(Color.red, 20);
 
 		if (name != "Player")
 		{
@@ -344,13 +335,32 @@ public class GameManager : MonoBehaviour
 	{
 		Debug.Log("Game over! You are the fool");
 
-		animationOrchestrator.Enqueue(() => uiController.FadeInTint(targetOpacity: 0.45f));
+		AudioClip riser = Resources.Load<AudioClip>("Sfx/Riser");
+		AudioClip riserTail = Resources.Load<AudioClip>("Sfx/RiserTail");
+
+		audioController.StopAmbientAudio();
+		audioController.Play("Sfx/Heartbeat");
+
+		animationOrchestrator.EnqueueParallel(new()
+		{
+			() => audioController.PlayAsync(riser),
+			() => uiController.FadeInTint(duration: 3.5f, targetOpacity: 0.5f),
+			() => uiController.FadeInAberration(duration: 3.5f, targetIntensity: 1f),
+			() => uiController.FadeInVignette(duration: 3.5f, targetIntensity: 0.65f),
+			() => uiController.FadeInZoom(duration: 3.5f, targetFov: 75f)
+		});
+
+		animationOrchestrator.EnqueueParallel(new()
+		{
+			() => audioController.PlayAsync(riserTail),
+			() => uiController.ShowBlackScreen()
+		});
+
 		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("GameOver"));
 	}
 
 	private void ShowGameEnd()
 	{
-
 		Debug.Log("Game over! No oppenents left");
 	}
 }

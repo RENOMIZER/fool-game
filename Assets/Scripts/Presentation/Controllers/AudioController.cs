@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public class AudioController : MonoBehaviour
@@ -20,6 +21,23 @@ public class AudioController : MonoBehaviour
 		selectClips = Resources.LoadAll<AudioClip>("Sfx/Select");
 		multipleLightsOnClip = Resources.Load<AudioClip>("Sfx/MultipleLightsOn");
 		lightHumClip = Resources.Load<AudioClip>("Sfx/LightHum");
+	}
+
+	public void Play(string path)
+	{
+		sfxSource.PlayOneShot(Resources.Load<AudioClip>(path));
+	}
+
+	public IEnumerator PlayAsync(string path)
+	{
+		sfxSource.PlayOneShot(Resources.Load<AudioClip>(path));
+		yield return new WaitUntil(() => !sfxSource.isPlaying);
+	}
+
+	public IEnumerator PlayAsync(AudioClip audioClip)
+	{
+		sfxSource.PlayOneShot(audioClip);
+		yield return new WaitUntil(() => !sfxSource.isPlaying);
 	}
 
 	public void PlayCardSelect()
@@ -61,6 +79,11 @@ public class AudioController : MonoBehaviour
 		{
 			ambientSource.volume = volume;
 		}
+	}
+
+	public void StopAmbientAudio()
+	{
+		if (ambientSource != null) ambientSource.Stop();
 	}
 
 	public void StopAllAudio()

@@ -10,8 +10,7 @@ public class CardMovement : MonoBehaviour
 		World
 	}
 
-	[SerializeField]
-	private readonly AnimationCurve movementCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
+	[SerializeField] private AnimationCurve movementCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
 	public bool IsMoving { get; private set; }
 
