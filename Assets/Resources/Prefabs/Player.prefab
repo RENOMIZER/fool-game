@@ -46,12 +46,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ac8c64f63cd9ba58a9d6b995b5bf20b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GamblerScript
+  animator: {fileID: 6274157600356967303}
   <IsAllowed>k__BackingField: 0
   <IsBot>k__BackingField: 1
+  <GameObject>k__BackingField: {fileID: 0}
+  handPivot: {fileID: 0}
   cardPrefab: {fileID: 665251202043587164, guid: df1a104f44f08630a97ef8fe38476fc1, type: 3}
-  handPivot: {fileID: 8722312501718043551}
-  spawnedCards: []
-  selectedCards: []
+  spotlight: {fileID: 0}
 --- !u!1001 &466365216378625558
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1806,9 +1807,9 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: ccc87c308d1a52198892efac359147dc, type: 3}
   m_PrefabInstance: {fileID: 466365216378625558}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &8722312501718043551 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -39620143763761783, guid: ccc87c308d1a52198892efac359147dc, type: 3}
+--- !u!95 &6274157600356967303 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: ccc87c308d1a52198892efac359147dc, type: 3}
   m_PrefabInstance: {fileID: 466365216378625558}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8774387208371693080

@@ -11,6 +11,7 @@ public class GameManager : MonoBehaviour
 	[SerializeField] private UIController uiController;
 	[SerializeField] private DebugUIController debugUIController;
 	[SerializeField] private TableController tableController;
+	[SerializeField] private TextBoxController textBoxController;
 	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private Collider cardsCollider;
 	[SerializeField] private Light mainLight;
@@ -24,6 +25,15 @@ public class GameManager : MonoBehaviour
 
 	private void Start()
 	{
+		animationOrchestrator.HaltAnimations(true);
+		uiController.ShowBlackScreen(true);
+
+		textBoxController.EnqueueText("Let the game begin.");
+		textBoxController.OnEmptyQueue += () => animationOrchestrator.HaltAnimations(false);
+
+		animationOrchestrator.Enqueue(() => uiController.ShowBlackScreen(false));
+		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText("Have fun."));
+
 		InitializeGame();
 	}
 
@@ -35,7 +45,7 @@ public class GameManager : MonoBehaviour
 		if (gameController.gamblers.Count > currentTurn)
 		{
 			var activeGambler = gameController.gamblers[currentTurn];
-			if (animationOrchestrator != null && !animationOrchestrator.isAnimationPlaying && !activeGambler.IsAllowed)
+			if (animationOrchestrator != null && !animationOrchestrator.IsAnimationHalted && !animationOrchestrator.IsAnimationPlaying && !activeGambler.IsAllowed)
 			{
 				activeGambler.IsAllowed = true;
 			}
@@ -57,8 +67,8 @@ public class GameManager : MonoBehaviour
 
 		if (debugUIController != null)
 		{
-			debugUIController.OnNewGameRequested -= InitializeGame;
-			debugUIController.OnNewGameRequested += InitializeGame;
+			debugUIController.OnNewGameRequested -= HandleNewGameRequested;
+			debugUIController.OnNewGameRequested += HandleNewGameRequested;
 			debugUIController.OnGameOverRequested -= ShowGameOver;
 			debugUIController.OnGameOverRequested += ShowGameOver;
 			debugUIController.OnRestartRequested -= HandleRestartRequested;
@@ -78,7 +88,6 @@ public class GameManager : MonoBehaviour
 		LightsOff(muted: true);
 		decalController.ClearDecal();
 
-		animationOrchestrator.StopAllAnimations();
 		tableController.PlayStateImmediate("Base Layer.StayDown");
 
 		animationOrchestrator.Enqueue(() => LightsOnAndWait());
@@ -102,6 +111,12 @@ public class GameManager : MonoBehaviour
 			gameController.OnGameOver -= HandleGameOver;
 			gameController.OnPlayerLeave -= HandlePlayerLeave;
 		}
+	}
+
+	private void HandleNewGameRequested()
+	{
+		animationOrchestrator.StopAllAnimations();
+		InitializeGame();
 	}
 
 	private void HandleTrumpAssigned(Card trumpCard)
@@ -151,10 +166,19 @@ public class GameManager : MonoBehaviour
 		IGamblerController fool = gamblerScripts[foolIndex];
 
 		fool.SetLightColor(Color.red, 20);
+		fool.PlayGameOverAndWait();
 
 		if (name != "Player")
 		{
+			animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(
+				"Looks like we've got a loser.",
+				"Nothing to worry about, that's how the game is.",
+				"Now, let's go"
+			));
+			animationOrchestrator.Enqueue(() => animationOrchestrator.HaltAnimations(true));
+
 			animationOrchestrator.Enqueue(() => StartNewGame(fool, foolIndex));
+
 			return;
 		}
 
@@ -169,28 +193,24 @@ public class GameManager : MonoBehaviour
 		Vector3 randomPoint = ColliderUtility.GetRandomClosestFlatPoint(cardsCollider, gambler.GameObject);
 
 		int idx = 0;
-		foreach (var gamblerScript in gamblerScripts)
+		foreach (var card in cards)
 		{
-			foreach (var card in cards)
-			{
-				if (gamblerScript.SpawnedCards.ContainsKey(card))
-				{
-					GameObject cardObj = gamblerScript.SpawnedCards[card];
-					gamblerScript.SpawnedCards.Remove(card);
-					spawnedCards.Add(card, cardObj);
+			GameObject cardObj = gambler.SpawnedCards[card];
+			gambler.SpawnedCards.Remove(card);
+			spawnedCards.Add(card, cardObj);
 
-					Debug.Log($"Moving {cardObj.name} to table");
+			Debug.Log($"Moving {cardObj.name} to table");
 
-					actionQueue.Add(() => MoveCardAndWait(
-						cardObj.GetComponent<CardMovement>(),
-						targetRotation: gambler.GameObject.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
-						targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
-						));
+			actionQueue.Add(() => MoveCardAndWait(
+				cardObj.GetComponent<CardMovement>(),
+				targetRotation: gambler.GameObject.transform.rotation.RandomEulerOffset(0, 0, -10f, 10f, 0, 0),
+				targetPosition: randomPoint.RandomOffset(-0.05f, 0.05f, 0.00001f * idx, 0.0001f * idx, -0.05f, 0.05f)
+				));
 
-					idx++;
-				}
-			}
+			idx++;
 		}
+
+		actionQueue.Add(gambler.PlayMoveCardsAndWait);
 
 		animationOrchestrator.EnqueueParallel(actionQueue);
 	}
@@ -207,6 +227,8 @@ public class GameManager : MonoBehaviour
 		Debug.Log("Taking cards");
 
 		debugUIController.ClearAttack();
+
+		animationOrchestrator.Enqueue(gambler.PlayTakeCardsAndWait);
 
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kvp in spawnedCards)
@@ -339,14 +361,7 @@ public class GameManager : MonoBehaviour
 		audioController.StopAmbientAudio();
 		audioController.Play("Sfx/Heartbeat");
 
-		animationOrchestrator.EnqueueParallel(new()
-		{
-			() => audioController.PlayAsync(riser),
-			() => uiController.FadeInTint(duration: 3.5f, targetOpacity: 0.5f),
-			() => uiController.FadeInAberration(duration: 3.5f, targetIntensity: 1f),
-			() => uiController.FadeInVignette(duration: 3.5f, targetIntensity: 0.65f),
-			() => uiController.FadeInZoom(duration: 3.5f, targetFov: 75f)
-		});
+		animationOrchestrator.Enqueue(() => StartCoroutine(audioController.PlayAsync(riser)));
 
 		animationOrchestrator.EnqueueParallel(new()
 		{

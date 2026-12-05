@@ -1,4 +1,4 @@
-using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using UnityEngine;
@@ -21,4 +21,9 @@ public interface IGamblerController
 	void LightOn();
 	void SetLightColor(Color color, int intensity);
 	void OnHumanCardPlayed(Card card, bool isSelected);
+
+	IEnumerator PlayTransferCardsAndWait();
+	IEnumerator PlayTakeCardsAndWait();
+	IEnumerator PlayMoveCardsAndWait();
+	void PlayGameOverAndWait();
 }

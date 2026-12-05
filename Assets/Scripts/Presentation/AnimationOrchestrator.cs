@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -6,31 +5,39 @@ using UnityEngine;
 
 public class AnimationOrchestrator : MonoBehaviour
 {
-	public bool isAnimationPlaying = false;
+	[field: SerializeField] public bool IsAnimationPlaying { private set; get; }
+	[field: SerializeField] public bool IsAnimationHalted { private set; get; }
 
 	[NonSerialized] public Queue<Func<IEnumerator>> queue = new();
 
 	private readonly List<Coroutine> activeCoroutines = new();
-
 	private Coroutine processCoroutine;
+
+	public void HaltAnimations(bool isHalted)
+	{
+		if (IsAnimationHalted == isHalted) return;
+
+		IsAnimationHalted = isHalted;
+	}
 
 	public void Enqueue(Func<IEnumerator> action)
 	{
 		queue.Enqueue(action);
 
-		if (!isAnimationPlaying) processCoroutine = StartCoroutine(ProcessQueue());
+		if (!IsAnimationPlaying && processCoroutine == null) processCoroutine = StartCoroutine(ProcessQueue());
 	}
 
 	public void Enqueue(Action action)
 	{
 		queue.Enqueue(() => Wrap(action));
 
-		if (!isAnimationPlaying) processCoroutine = StartCoroutine(ProcessQueue());
+		if (!IsAnimationPlaying && processCoroutine == null) processCoroutine = StartCoroutine(ProcessQueue());
 	}
 
 	public IEnumerator Wrap(Action action)
 	{
-		action.Invoke();
+		yield return WaitWhileHalted();
+		action?.Invoke();
 		yield break;
 	}
 
@@ -39,58 +46,78 @@ public class AnimationOrchestrator : MonoBehaviour
 		Enqueue(() => RunParallel(actions));
 	}
 
+	public IEnumerator WaitWhileHalted()
+	{
+		while (IsAnimationHalted) yield return null;
+	}
+
 	private IEnumerator ProcessQueue()
 	{
-		isAnimationPlaying = true;
+		IsAnimationPlaying = true;
 
 		while (queue.Count > 0)
 		{
+			yield return WaitWhileHalted();
+
 			Func<IEnumerator> action = queue.Dequeue();
+			if (action == null) continue;
 
-			Coroutine coroutine = StartCoroutine(action());
-			activeCoroutines.Add(coroutine);
-
+			Coroutine coroutine = StartCoroutine(RunTracked(action()));
 			yield return coroutine;
-
-			activeCoroutines.Remove(coroutine);
 		}
 
-		isAnimationPlaying = false;
+		IsAnimationPlaying = false;
 		processCoroutine = null;
 	}
 
 	private IEnumerator RunParallel(List<Func<IEnumerator>> actions)
 	{
-		if (actions.Count == 0)
-			yield break;
+		yield return WaitWhileHalted();
+
+		if (actions == null || actions.Count == 0) yield break;
 
 		int remaining = actions.Count;
 
 		foreach (Func<IEnumerator> action in actions)
 		{
-			Coroutine coroutine = StartCoroutine(
-					RunAndSignal(action, () => remaining--)
-			);
+			if (action == null)
+			{
+				remaining--;
+				continue;
+			}
 
-			activeCoroutines.Add(coroutine);
+			StartCoroutine(RunAndSignal(action, () => remaining--));
 		}
 
 		while (remaining > 0)
+		{
+			yield return WaitWhileHalted();
 			yield return null;
+		}
+	}
+
+	private IEnumerator RunTracked(IEnumerator routine)
+	{
+		Coroutine inner = StartCoroutine(routine);
+		activeCoroutines.Add(inner);
+
+		yield return inner;
+
+		activeCoroutines.Remove(inner);
 	}
 
 	private IEnumerator RunAndSignal(Func<IEnumerator> action, Action completed)
 	{
+		yield return WaitWhileHalted();
 		yield return StartCoroutine(action());
-		completed();
+		completed?.Invoke();
 	}
 
 	public void StopAllAnimations()
 	{
 		foreach (Coroutine coroutine in activeCoroutines)
 		{
-			if (coroutine != null)
-				StopCoroutine(coroutine);
+			if (coroutine != null) StopCoroutine(coroutine);
 		}
 
 		activeCoroutines.Clear();
@@ -102,12 +129,22 @@ public class AnimationOrchestrator : MonoBehaviour
 		}
 
 		queue.Clear();
-
-		isAnimationPlaying = false;
+		IsAnimationHalted = false;
+		IsAnimationPlaying = false;
 	}
 
 	public IEnumerator Wait(float duration)
 	{
-		yield return new WaitForSecondsRealtime(duration);
+		float elapsed = 0f;
+
+		while (elapsed < duration)
+		{
+			if (!IsAnimationHalted)
+			{
+				elapsed += Time.unscaledDeltaTime;
+			}
+
+			yield return null;
+		}
 	}
 }
