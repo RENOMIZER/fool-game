@@ -26,8 +26,6 @@ public class GameOverManager : MonoBehaviour
 
 	void Start()
 	{
-		animationOrchestrator.Enqueue(() => new WaitUntil(() => gameOverUIController.IsReady));
-
 		animationOrchestrator.Enqueue(() => gameOverUIController.FadeInLabel(1f));
 		animationOrchestrator.Enqueue(() => gameOverUIController.FadeInButtons(0.5f));
 	}

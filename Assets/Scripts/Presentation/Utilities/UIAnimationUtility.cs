@@ -1,12 +1,11 @@
 using System;
 using System.Collections;
-using UnityEditor.PackageManager;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 public static class UIAnimationUtility
 {
-	public static IEnumerator EaseFloat(Action<float> setValue, float duration = 0.5f, float targetValue = 1f, AnimationCurve animationCurve = null, float startValue = 0f)
+	public static IEnumerator EaseFloat(Action<float> setValue, float duration, float startValue, float stopValue, AnimationCurve animationCurve = null)
 	{
 		setValue(startValue);
 		float elapsed = 0f;
@@ -17,20 +16,20 @@ public static class UIAnimationUtility
 
 			if (animationCurve != null)
 			{
-				float t = duration > 0f ? Mathf.Clamp01(elapsed / duration) : 1f;
+				float t = Mathf.Clamp01(elapsed / duration);
 				float easedT = animationCurve.Evaluate(t);
 
-				setValue(Mathf.Lerp(startValue, targetValue, easedT));
+				setValue(Mathf.Lerp(startValue, stopValue, easedT));
 			}
 			else
 			{
-				setValue(Mathf.Lerp(startValue, targetValue, elapsed / duration));
+				setValue(Mathf.Lerp(startValue, stopValue, elapsed / duration));
 			}
 
 			yield return null;
 		}
 
-		setValue(targetValue);
+		setValue(stopValue);
 	}
 
 	public static IEnumerator FadeInElement(VisualElement element, float duration,

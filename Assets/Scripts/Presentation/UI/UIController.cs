@@ -3,9 +3,8 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.UIElements;
+using UnityEngine.UI;
 
-[RequireComponent(typeof(PanelRenderer))]
 public class UIController : MonoBehaviour
 {
 	[SerializeField] private AnimationCurve aberrationCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
@@ -16,31 +15,22 @@ public class UIController : MonoBehaviour
 	[SerializeField] private Camera camera;
 	private GameController gameController;
 
-	private Button takeButton;
-	private VisualElement tint;
-
-	void Awake()
-	{
-		GetComponent<PanelRenderer>().RegisterUIReloadCallback(OnUIReload);
-	}
+	[SerializeField] private Button takeButton;
+	[SerializeField] private CanvasGroup tint;
 
 	public void Init(GameController gameController)
 	{
 		this.gameController = gameController;
 	}
 
-	public void OnUIReload(PanelRenderer renderer, VisualElement root, int version)
+	void OnEnable()
 	{
-		if (root == null) return;
+		takeButton.onClick.AddListener(OnTakeClicked);
+	}
 
-		takeButton = root.Q<Button>("take");
-		tint = root.Q<VisualElement>("tint");
-
-		if (takeButton != null)
-		{
-			takeButton.clicked -= OnTakeClicked;
-			takeButton.clicked += OnTakeClicked;
-		}
+	void OnDisable()
+	{
+		takeButton.onClick.RemoveAllListeners();
 	}
 
 	private void OnTakeClicked()
@@ -58,12 +48,12 @@ public class UIController : MonoBehaviour
 		ClampedFloatParameter parameter = getParameter(component);
 		if (parameter == null) yield break;
 
-		yield return UIAnimationUtility.EaseFloat(value => parameter.value = value, duration, targetIntensity, animationCurve, startIntensity);
+		yield return UIAnimationUtility.EaseFloat(value => parameter.value = value, duration, startIntensity, targetIntensity, animationCurve);
 	}
 
 	public IEnumerator FadeInTint(float duration = 0.5f, float targetOpacity = 1f)
 	{
-		yield return UIAnimationUtility.FadeInElement(tint, duration, targetOpacity, animationCurve: tintCurve);
+		yield return UIAnimationUtility.EaseFloat(alpha => tint.alpha = alpha, duration, 0f, targetOpacity, tintCurve);
 	}
 
 	public IEnumerator FadeInAberration(float duration = 0.5f, float targetIntensity = 1f)
@@ -78,17 +68,24 @@ public class UIController : MonoBehaviour
 
 	public IEnumerator FadeInZoom(float duration = 0.5f, float targetFov = 60f)
 	{
-		yield return UIAnimationUtility.EaseFloat(value => camera.fieldOfView = value, duration, targetFov, fovCurve, 60);
+		yield return UIAnimationUtility.EaseFloat(value => camera.fieldOfView = value, duration, 60, targetFov, fovCurve);
 	}
 
-	public IEnumerator ShowBlackScreen()
+	public void ShowBlackScreen(bool isShown)
 	{
-		tint.style.backgroundColor = Color.black;
-		tint.style.opacity = 1f;
-		tint.style.visibility = Visibility.Visible;
+		if (isShown)
+		{
+			tint.GetComponent<Image>().color = Color.black;
+			tint.alpha = 1f;
 
-		takeButton.style.visibility = Visibility.Hidden;
+			takeButton.enabled = false;
 
-		yield return null;
+			return;
+		}
+
+		tint.GetComponent<Image>().color = Color.red;
+		tint.alpha = 0f;
+
+		takeButton.enabled = true;
 	}
 }

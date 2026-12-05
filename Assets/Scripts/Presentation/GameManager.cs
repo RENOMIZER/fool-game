@@ -309,8 +309,6 @@ public class GameManager : MonoBehaviour
 
 	private IEnumerator StartNewGame(IGamblerController fool, int foolIndex)
 	{
-		yield return _waitForSeconds1;
-
 		LightsOff(false);
 
 		gamblerScripts.RemoveAt(foolIndex);
@@ -352,9 +350,17 @@ public class GameManager : MonoBehaviour
 
 		animationOrchestrator.EnqueueParallel(new()
 		{
-			() => audioController.PlayAsync(riserTail),
-			() => uiController.ShowBlackScreen()
+			() => uiController.FadeInTint(duration: 5f, targetOpacity: 0.5f),
+			() => uiController.FadeInAberration(duration: 5f, targetIntensity: 1f),
+			() => uiController.FadeInVignette(duration: 5f, targetIntensity: 0.65f),
+			() => uiController.FadeInZoom(duration: 5f, targetFov: 75f)
 		});
+
+		animationOrchestrator.Enqueue(() => uiController.ShowBlackScreen(true));
+		animationOrchestrator.Enqueue(() => animationOrchestrator.Wait(1f));
+
+		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(new Tuple<string, float, bool>("...And you were my favourite.", .10f, true)));
+		animationOrchestrator.Enqueue(() => animationOrchestrator.HaltAnimations(true));
 
 		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("GameOver"));
 	}
