@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -10,13 +11,13 @@ public class GameManager : MonoBehaviour
 	[SerializeField] private List<GamblerController> gamblerScripts;
 	[SerializeField] private UIController uiController;
 	[SerializeField] private DebugUIController debugUIController;
+	[SerializeField] private PauseUIController pauseUIController;
 	[SerializeField] private TableController tableController;
 	[SerializeField] private TextBoxController textBoxController;
 	[SerializeField] private AnimationOrchestrator animationOrchestrator;
 	[SerializeField] private Collider cardsCollider;
 	[SerializeField] private Light mainLight;
 	[SerializeField] private DecalController decalController;
-
 	[SerializeField] private AudioController audioController;
 
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
@@ -25,11 +26,17 @@ public class GameManager : MonoBehaviour
 
 	private void Start()
 	{
+		if (CrossSceneCommunicator.gameState != null && CrossSceneCommunicator.isLoadRequested)
+		{
+			CrossSceneCommunicator.isLoadRequested = false;
+			LoadGame(CrossSceneCommunicator.gameState);
+			return;
+		}
+
 		animationOrchestrator.HaltAnimations(true);
 		uiController.ShowBlackScreen(true);
 
 		textBoxController.EnqueueText("Let the game begin.");
-		textBoxController.OnEmptyQueue += () => animationOrchestrator.HaltAnimations(false);
 
 		animationOrchestrator.Enqueue(() => uiController.ShowBlackScreen(false));
 		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText("Have fun."));
@@ -65,25 +72,7 @@ public class GameManager : MonoBehaviour
 			igamblers.Add(gambler);
 		}
 
-		if (debugUIController != null)
-		{
-			debugUIController.OnNewGameRequested -= HandleNewGameRequested;
-			debugUIController.OnNewGameRequested += HandleNewGameRequested;
-			debugUIController.OnGameOverRequested -= ShowGameOver;
-			debugUIController.OnGameOverRequested += ShowGameOver;
-			debugUIController.OnRestartRequested -= HandleRestartRequested;
-			debugUIController.OnRestartRequested += HandleRestartRequested;
-		}
-
-		gameController.OnTrumpAssigned += HandleTrumpAssigned;
-		gameController.OnTurnChanged += HandleTurnChanged;
-		gameController.OnCardsMovedToTable += HandleCardsMovedToTable;
-		gameController.OnCardsBeaten += HandleCardsBeaten;
-		gameController.OnCardsTaken += HandleCardsTaken;
-		gameController.OnDeckCountChanged += HandleDeckCountChanged;
-		gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
-		gameController.OnGameOver += HandleGameOver;
-		gameController.OnPlayerLeave += HandlePlayerLeave;
+		AssignHandlers();
 
 		LightsOff(muted: true);
 		decalController.ClearDecal();
@@ -97,20 +86,80 @@ public class GameManager : MonoBehaviour
 		gameController.InitiateGame(igamblers);
 	}
 
+	private void LoadGame(GameStateDto dto)
+	{
+		gameController = new GameController();
+
+		uiController?.Init(gameController);
+
+		LightsOff(muted: true);
+
+		foreach (var gambler in gamblerScripts)
+		{
+			if (!dto.allGamblers.Any(gamblerDto => gambler.Name == gamblerDto.name)) Destroy(gambler.GameObject);
+		}
+		gamblerScripts.RemoveAll(gambler => !dto.allGamblers.Any(gamblerDto => gambler.Name == gamblerDto.name));
+
+		List<IGamblerController> igamblers = new();
+		foreach (var gambler in gamblerScripts)
+		{
+			GamblerStateDto gamblerStateDto = dto.allGamblers.Find(gamblerDto => gamblerDto.name == gambler.name);
+
+			gambler.Init(gameController, audioController, gamblerStateDto);
+
+			if (dto.activeGamblers.Any(gamblerDto => gamblerDto == gambler.name))
+				igamblers.Add(gambler);
+		}
+
+		AssignHandlers();
+
+		tableController.PlayStateImmediate("Base Layer.StayUp");
+		StartCoroutine(LightsOnAndWait());
+
+		gameController.InitiateGame(igamblers, dto: dto);
+	}
+
+	private void AssignHandlers()
+	{
+		gameController.OnTrumpAssigned += HandleTrumpAssigned;
+		gameController.OnTurnChanged += HandleTurnChanged;
+		gameController.OnCardsMovedToTable += HandleCardsMovedToTable;
+		gameController.OnCardsBeaten += HandleCardsBeaten;
+		gameController.OnCardsTaken += HandleCardsTaken;
+		gameController.OnDeckCountChanged += HandleDeckCountChanged;
+		gameController.OnPlayersCountChanged += HandlePlayersCountChanged;
+		gameController.OnGameOver += HandleGameOver;
+		gameController.OnPlayerLeave += HandlePlayerLeave;
+	}
+
+	private void OnEnable()
+	{
+		textBoxController.OnEmptyQueue += () => animationOrchestrator.HaltAnimations(false);
+
+		debugUIController.OnNewGameRequested += HandleNewGameRequested;
+		debugUIController.OnGameOverRequested += ShowGameOver;
+		debugUIController.OnRestartRequested += HandleRestartRequested;
+
+		pauseUIController.OnExitToMainMenuRequested += HandleExitToMainMenu;
+	}
+
 	private void OnDestroy()
 	{
-		if (gameController != null)
-		{
-			gameController.OnTrumpAssigned -= HandleTrumpAssigned;
-			gameController.OnTurnChanged -= HandleTurnChanged;
-			gameController.OnCardsMovedToTable -= HandleCardsMovedToTable;
-			gameController.OnCardsBeaten -= HandleCardsBeaten;
-			gameController.OnCardsTaken -= HandleCardsTaken;
-			gameController.OnDeckCountChanged -= HandleDeckCountChanged;
-			gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
-			gameController.OnGameOver -= HandleGameOver;
-			gameController.OnPlayerLeave -= HandlePlayerLeave;
-		}
+		gameController.OnTrumpAssigned -= HandleTrumpAssigned;
+		gameController.OnTurnChanged -= HandleTurnChanged;
+		gameController.OnCardsMovedToTable -= HandleCardsMovedToTable;
+		gameController.OnCardsBeaten -= HandleCardsBeaten;
+		gameController.OnCardsTaken -= HandleCardsTaken;
+		gameController.OnDeckCountChanged -= HandleDeckCountChanged;
+		gameController.OnPlayersCountChanged -= HandlePlayersCountChanged;
+		gameController.OnGameOver -= HandleGameOver;
+		gameController.OnPlayerLeave -= HandlePlayerLeave;
+
+		debugUIController.OnNewGameRequested -= HandleNewGameRequested;
+		debugUIController.OnGameOverRequested -= ShowGameOver;
+		debugUIController.OnRestartRequested -= HandleRestartRequested;
+
+		pauseUIController.OnExitToMainMenuRequested -= HandleExitToMainMenu;
 	}
 
 	private void HandleNewGameRequested()
@@ -210,7 +259,7 @@ public class GameManager : MonoBehaviour
 			idx++;
 		}
 
-		actionQueue.Add(gambler.PlayMoveCardsAndWait);
+		// actionQueue.Add(gambler.PlayMoveCardsAndWait);
 
 		animationOrchestrator.EnqueueParallel(actionQueue);
 	}
@@ -228,7 +277,7 @@ public class GameManager : MonoBehaviour
 
 		debugUIController.ClearAttack();
 
-		animationOrchestrator.Enqueue(gambler.PlayTakeCardsAndWait);
+		// animationOrchestrator.Enqueue(gambler.PlayTakeCardsAndWait);
 
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kvp in spawnedCards)
@@ -253,6 +302,55 @@ public class GameManager : MonoBehaviour
 	private void HandleRestartRequested()
 	{
 		SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+	}
+
+	private void HandleExitToMainMenu()
+	{
+		GameStateDto stateDto = BuildGameStateDto();
+		SaveLoadController.SaveData(stateDto);
+
+		SceneManager.LoadScene("MenuScene");
+	}
+
+	private GameStateDto BuildGameStateDto()
+	{
+		List<string> activeGamblers = new();
+		foreach (var gambler in gameController.gamblers)
+		{
+			activeGamblers.Add(gambler.Name);
+		}
+
+		return new()
+		{
+			tableCards = gameController.tableCards,
+			deck = gameController.deck,
+			activeGamblers = activeGamblers,
+			allGamblers = BuildGamblerStateDtos(gamblerScripts),
+			playerTurn = gameController.PlayerTurn,
+			isAttacking = gameController.IsAttacking,
+			isTransfer = gameController.IsTransfer,
+			trumpCard = gameController.TrumpCard,
+			foolPlayerIndex = gameController.FoolPlayerIndex,
+		};
+	}
+
+	private List<GamblerStateDto> BuildGamblerStateDtos<T>(List<T> gamblers) where T : IGamblerController
+	{
+		List<GamblerStateDto> gamblerStateDtos = new();
+
+		foreach (var gambler in gamblers)
+		{
+			gamblerStateDtos.Add(new()
+			{
+				isAllowed = gambler.IsAllowed,
+				isBot = gambler.IsBot,
+				name = gambler.Name,
+				cards = gambler.Cards.ToList(),
+				selectedCards = gambler.SelectedCards
+			});
+		}
+
+		return gamblerStateDtos;
 	}
 
 	private IEnumerator MoveCardAndWait(CardMovement card, Vector3? targetPosition = null, Quaternion? targetRotation = null)
@@ -374,7 +472,7 @@ public class GameManager : MonoBehaviour
 		animationOrchestrator.Enqueue(() => uiController.ShowBlackScreen(true));
 		animationOrchestrator.Enqueue(() => animationOrchestrator.Wait(1f));
 
-		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(new Tuple<string, float, bool>("...And you were my favourite.", .10f, true)));
+		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(new Tuple<string, float, bool>("...", .10f, true)));
 		animationOrchestrator.Enqueue(() => animationOrchestrator.HaltAnimations(true));
 
 		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("GameOver"));

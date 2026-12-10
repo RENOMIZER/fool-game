@@ -18,6 +18,11 @@ public class MainMenuManager : MonoBehaviour
 		newGameButton.onClick.AddListener(HandleOnClickNewGame);
 		settingsButton.onClick.AddListener(HandleOnClickSettings);
 		exitButton.onClick.AddListener(HandleOnClickExit);
+
+		if (SaveLoadController.IsSaveDataAvailable())
+		{
+			continueButton.interactable = true;
+		}
 	}
 
 	void OnDisable()
@@ -28,7 +33,17 @@ public class MainMenuManager : MonoBehaviour
 		exitButton.onClick.RemoveAllListeners();
 	}
 
-	void HandleOnClickContinue() { }
+	void HandleOnClickContinue()
+	{
+		CrossSceneCommunicator.gameState = SaveLoadController.LoadData();
+		CrossSceneCommunicator.isLoadRequested = true;
+
+		tint.GetComponent<Image>().raycastTarget = true;
+
+		animationOrchestrator.Enqueue(() => UIAnimationUtility.EaseFloat(alpha => tint.alpha = alpha, 2f, 0, 1));
+		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("MainScene"));
+	}
+
 	void HandleOnClickNewGame()
 	{
 		tint.GetComponent<Image>().raycastTarget = true;

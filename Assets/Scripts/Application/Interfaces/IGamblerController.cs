@@ -15,7 +15,7 @@ public interface IGamblerController
 	List<Card> SelectedCards { get; }
 	Dictionary<Card, GameObject> SpawnedCards { get; }
 
-	void Init(GameController gameController, AudioController audioController);
+	void Init(GameController gameController, AudioController audioController, GamblerStateDto dto = null);
 	void ClearHand();
 	void LightOff();
 	void LightOn();

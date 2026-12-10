@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class GameController
 {
@@ -11,7 +12,6 @@ public class GameController
 	public List<IGamblerController> gamblers = new();
 
 	public int PlayerTurn { get; private set; }
-	public int PreviousPlayerTurn { get; private set; }
 	public bool IsAttacking { get; private set; }
 	public bool IsTransfer { get; private set; }
 	public Card TrumpCard { get; private set; }
@@ -27,8 +27,34 @@ public class GameController
 	public event Action<string> OnGameOver;
 	public event Action OnPlayerLeave;
 
-	public void InitiateGame(List<IGamblerController> initialGamblers, int previousFoolIndex = -1)
+	public void InitiateGame(List<IGamblerController> initialGamblers, int previousFoolIndex = -1, GameStateDto dto = null)
 	{
+		if (dto != null)
+		{
+			IsTransfer = dto.isTransfer;
+			IsAttacking = dto.isAttacking;
+			FoolPlayerIndex = dto.foolPlayerIndex;
+
+			TrumpCard = dto.trumpCard;
+			OnTrumpAssigned?.Invoke(TrumpCard);
+
+			deck.InsertRange(0, dto.deck);
+			OnDeckCountChanged?.Invoke(deck);
+
+			tableCards.InsertRange(0, dto.tableCards);
+
+			gamblers.Clear();
+			gamblers.AddRange(initialGamblers);
+			OnPlayersCountChanged?.Invoke(gamblers.Count);
+
+			gamblers.Sort((p1, p2) => string.Compare(p1.Name, p2.Name));
+
+			PlayerTurn = dto.playerTurn;
+			OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
+
+			return;
+		}
+
 		IsAttacking = false;
 		IsTransfer = false;
 
@@ -56,7 +82,6 @@ public class GameController
 		deck.RemoveAt(0);
 		OnTrumpAssigned?.Invoke(TrumpCard);
 
-		PreviousPlayerTurn = 0;
 		PlayerTurn = previousFoolIndex >= 0
 			? ((previousFoolIndex + 1) % gamblers.Count)
 			: UnityEngine.Random.Range(0, gamblers.Count);
@@ -89,7 +114,6 @@ public class GameController
 		IsAttacking = true;
 		currentPlayer.IsAllowed = false;
 
-		PreviousPlayerTurn = PlayerTurn;
 		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
 
 		OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
@@ -124,7 +148,6 @@ public class GameController
 
 		currentPlayer.IsAllowed = false;
 
-		PreviousPlayerTurn = PlayerTurn;
 		PlayerTurn = temp;
 
 		OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
@@ -144,7 +167,6 @@ public class GameController
 
 		currentPlayer.IsAllowed = false;
 
-		PreviousPlayerTurn = PlayerTurn;
 		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
 
 		OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
@@ -167,7 +189,6 @@ public class GameController
 		IsAttacking = false;
 		currentPlayer.IsAllowed = false;
 
-		PreviousPlayerTurn = PlayerTurn;
 		PlayerTurn = (PlayerTurn + 1) % gamblers.Count;
 
 		OnTurnChanged?.Invoke(gamblers[PlayerTurn].Name, PlayerTurn);
@@ -212,7 +233,6 @@ public class GameController
 
 		if (PlayerTurn != 0)
 		{
-			PreviousPlayerTurn = PlayerTurn;
 			PlayerTurn = (PlayerTurn - 1) % gamblers.Count;
 		}
 

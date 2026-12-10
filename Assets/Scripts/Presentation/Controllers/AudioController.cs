@@ -81,6 +81,18 @@ public class AudioController : MonoBehaviour
 		}
 	}
 
+	public void Pause()
+	{
+		ambientSource.Pause();
+		sfxSource.Pause();
+	}
+
+	public void Resume()
+	{
+		ambientSource.UnPause();
+		sfxSource.UnPause();
+	}
+
 	public void StopAmbientAudio()
 	{
 		if (ambientSource != null) ambientSource.Stop();

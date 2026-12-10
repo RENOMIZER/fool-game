@@ -78,7 +78,7 @@ public class UIController : MonoBehaviour
 			tint.GetComponent<Image>().color = Color.black;
 			tint.alpha = 1f;
 
-			takeButton.enabled = false;
+			takeButton.gameObject.SetActive(false);
 
 			return;
 		}
@@ -86,6 +86,6 @@ public class UIController : MonoBehaviour
 		tint.GetComponent<Image>().color = Color.red;
 		tint.alpha = 0f;
 
-		takeButton.enabled = true;
+		takeButton.gameObject.SetActive(true);
 	}
 }

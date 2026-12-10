@@ -1379,7 +1379,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd4cb7407d850ecb28dd10ed08fcf8a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AnimationOrchestrator
-  isAnimationPlaying: 0
+  <IsAnimationPlaying>k__BackingField: 0
+  <IsAnimationHalted>k__BackingField: 0
 --- !u!114 &1528348409
 MonoBehaviour:
   m_ObjectHideFlags: 0

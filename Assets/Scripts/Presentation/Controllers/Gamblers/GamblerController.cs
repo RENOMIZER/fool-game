@@ -44,10 +44,19 @@ public partial class GamblerController : MonoBehaviour, IGamblerController
 	void OnEnable() { _cards.CollectionChanged += OnHandChanged; }
 	void OnDisable() { _cards.CollectionChanged -= OnHandChanged; }
 
-	public void Init(GameController gameController, AudioController audioController)
+	public void Init(GameController gameController, AudioController audioController, GamblerStateDto dto = null)
 	{
 		this.gameController = gameController;
 		this.audioController = audioController;
+
+		if (dto == null) return;
+
+		IsAllowed = dto.isAllowed;
+		IsBot = dto.isBot;
+		gameObject.name = dto.name;
+
+		_cards.InsertRange(0, dto.cards);
+		selectedCards.InsertRange(0, dto.selectedCards);
 	}
 
 	void OnHandChanged(object sender, NotifyCollectionChangedEventArgs e)
