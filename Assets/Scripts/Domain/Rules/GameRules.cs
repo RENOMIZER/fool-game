@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -22,7 +23,7 @@ public static class GameRules
 		foreach (Card attackCard in tableCards)
 		{
 			Card defendCard = remainingCards
-				.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price || c.Price == CardPrice.Ace && attackCard.Price == CardPrice.King))
+				.Where(c => c.Suit == attackCard.Suit && (c.Price > attackCard.Price))
 				.OrderBy(c => c.Price)
 				.FirstOrDefault();
 

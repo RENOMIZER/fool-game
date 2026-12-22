@@ -23,6 +23,24 @@ public class GameManager : MonoBehaviour
 	[SerializeField] public Dictionary<Card, GameObject> spawnedCards = new();
 
 	private GameController gameController;
+	private readonly List<string[]> gameOverLines = new()
+	{
+		new[] {
+			"Final round. You were so close, yet you weren't the Fortune's favourite.",
+			"As always...",
+			"Follow here, please. Don't resist, it won't help"
+		},
+		new[] {
+			"The second player leaves the game.",
+			"Once again, that's just the way the game is.",
+			"Let us go, your punishment awaits."
+		},
+		new[] {
+			"Looks like we've got a first loser.",
+			"Nothing to worry about, that's how the game is.",
+			"Now, let's go."
+		}
+	};
 
 	private void Start()
 	{
@@ -36,7 +54,16 @@ public class GameManager : MonoBehaviour
 		animationOrchestrator.HaltAnimations(true);
 		uiController.ShowBlackScreen(true);
 
-		textBoxController.EnqueueText("Let the game begin.");
+		textBoxController.EnqueueText(
+			"The rules are simple.",
+			"Choose any card to attack. You can choose multiple cards if they are of the same price.",
+			"To defend choose a card of the same suit but of the higher price than the one you want to beat.",
+			"You must beat all the cards.",
+			"If you can't, you are obliged to take the cards off the table into your hand.",
+			"You also can transfer cards instead of defending, by choosing the card of the same price as the ones of the table.",
+			"Your goal is to get rid of all the cards on your hands.",
+			"The last person with cards - loses."
+		);
 
 		animationOrchestrator.Enqueue(() => uiController.ShowBlackScreen(false));
 		animationOrchestrator.Enqueue(() => textBoxController.EnqueueText("Have fun."));
@@ -219,11 +246,7 @@ public class GameManager : MonoBehaviour
 
 		if (name != "Player")
 		{
-			animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(
-				"Looks like we've got a loser.",
-				"Nothing to worry about, that's how the game is.",
-				"Now, let's go"
-			));
+			animationOrchestrator.Enqueue(() => textBoxController.EnqueueText(gameOverLines[gamblerScripts.Count - 2]));
 			animationOrchestrator.Enqueue(() => animationOrchestrator.HaltAnimations(true));
 
 			animationOrchestrator.Enqueue(() => StartNewGame(fool, foolIndex));
@@ -259,7 +282,7 @@ public class GameManager : MonoBehaviour
 			idx++;
 		}
 
-		// actionQueue.Add(gambler.PlayMoveCardsAndWait);
+		actionQueue.Add(gambler.PlayMoveCardsAndWait);
 
 		animationOrchestrator.EnqueueParallel(actionQueue);
 	}
@@ -276,8 +299,6 @@ public class GameManager : MonoBehaviour
 		Debug.Log("Taking cards");
 
 		debugUIController.ClearAttack();
-
-		// animationOrchestrator.Enqueue(gambler.PlayTakeCardsAndWait);
 
 		List<Func<IEnumerator>> actionQueue = new();
 		foreach (var kvp in spawnedCards)
@@ -297,6 +318,8 @@ public class GameManager : MonoBehaviour
 			foreach (var kpv in spawnedCards) Destroy(kpv.Value);
 			spawnedCards.Clear();
 		});
+
+		StartCoroutine(gambler.PlayTakeCardsAndWait());
 	}
 
 	private void HandleRestartRequested()
@@ -481,5 +504,15 @@ public class GameManager : MonoBehaviour
 	private void ShowGameEnd()
 	{
 		Debug.Log("Game over! No oppenents left");
+		animationOrchestrator.HaltAnimations(true);
+
+		textBoxController.EnqueueText(
+			"You won! How exciting!",
+			"Sadly you won't be able to get the proper end.",
+			"Since this is only a demo of the game.",
+			"Now, would you like to try again?"
+		);
+
+		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("MenuScene"));
 	}
 }

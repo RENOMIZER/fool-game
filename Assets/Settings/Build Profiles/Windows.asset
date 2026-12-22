@@ -20,11 +20,20 @@ MonoBehaviour:
     rid: 8226263783094091777
   m_ActivePlatformGuid: 
   m_AdditionalPlatformBuildSettings: []
-  m_OverrideGlobalSceneList: 1
+  m_OverrideGlobalSceneList: 0
   m_Scenes:
+  - m_enabled: 1
+    m_path: Assets/Scenes/MenuScene.unity
+    m_guid: 0bb97fc48027cfcc7831e1233261eb4a
+  - m_enabled: 1
+    m_path: Assets/Scenes/IntroScene.unity
+    m_guid: 03b8ff2e3c112d9a4a3eaebd951c1a9f
   - m_enabled: 1
     m_path: Assets/Scenes/MainScene.unity
     m_guid: c47c93137462311ca8feb18df6e8b691
+  - m_enabled: 1
+    m_path: Assets/Scenes/GameOver.unity
+    m_guid: da9801e076fff99109751386e3914d2a
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

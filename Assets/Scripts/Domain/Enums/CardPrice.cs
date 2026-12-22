@@ -1,6 +1,5 @@
 public enum CardPrice
 {
-	Ace,
 	Two,
 	Three,
 	Four,
@@ -13,4 +12,5 @@ public enum CardPrice
 	Jack,
 	Queen,
 	King,
+	Ace,
 }

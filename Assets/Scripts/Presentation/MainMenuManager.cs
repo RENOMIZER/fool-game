@@ -12,6 +12,11 @@ public class MainMenuManager : MonoBehaviour
 	[SerializeField] private Button exitButton;
 	[SerializeField] private CanvasGroup tint;
 
+	void Start()
+	{
+		animationOrchestrator.Enqueue(() => UIAnimationUtility.EaseFloat(alpha => tint.alpha = alpha, 0.5f, 1, 0));
+	}
+
 	void OnEnable()
 	{
 		continueButton.onClick.AddListener(HandleOnClickContinue);
@@ -52,5 +57,11 @@ public class MainMenuManager : MonoBehaviour
 		animationOrchestrator.Enqueue(() => SceneManager.LoadScene("IntroScene"));
 	}
 	void HandleOnClickSettings() { }
-	void HandleOnClickExit() { }
+	void HandleOnClickExit()
+	{
+		tint.GetComponent<Image>().raycastTarget = true;
+
+		animationOrchestrator.Enqueue(() => UIAnimationUtility.EaseFloat(alpha => tint.alpha = alpha, 1f, 0, 1));
+		animationOrchestrator.Enqueue(() => GameCycleUtility.QuitApplication());
+	}
 }
